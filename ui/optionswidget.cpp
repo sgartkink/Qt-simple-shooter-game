@@ -14,6 +14,7 @@ OptionsWidget::OptionsWidget(QWidget *parent, Qt::WindowFlags f)
     qvBoxLayout->addWidget(&lGuns);
     qvBoxLayout->addWidget(&lScope);
     qvBoxLayout->addWidget(&lLeaderboard);
+    qvBoxLayout->addWidget(&lSneak);
     qvBoxLayout->addWidget(&lPause);
 
     for (int minutes : Settings::ROUND_MINUTES_CHOICES)

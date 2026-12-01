@@ -14,6 +14,7 @@ class Bot : public Hero
 {
     friend class TestBot;
     friend class TestHouses;
+    friend class TestSounds;
 
 public:
     Bot(MapWidget * mapWidget);
@@ -82,6 +83,20 @@ private:
     void checkNearestArea();
     bool canSee(QGraphicsItem * item);
     void updateMemory();
+public:
+    // a sound from somewhere it can't see: it goes to check the area (like the spot where it last saw the player)
+    void hearSound(QPointF at);
+private:
+    bool seesTarget = false;    // whether it saw the player at its last tick
+
+    // safety net: wanting to move but staying within STUCK_RADIUS for STUCK_TICKS (3 s) drops the plan
+    static constexpr qreal STUCK_RADIUS = 8;
+    static constexpr int STUCK_TICKS = 150;
+    QPointF progressFrom;
+    int ticksWithoutProgress = 0;
+    int timesUnstuck = 0;
+    bool waitingForGrenade = false;
+    void checkProgress();
     void startLookingAround();
     void dependingOnReloadingSetState();
     bool throwGrenadeAt(QPointF target);

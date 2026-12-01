@@ -98,6 +98,37 @@ qreal FieldOfView::clearDistance(QPointF from, QPointF to) const
     return qMin(line.length(), rayDistance(from, (to - from) / line.length(), line.length(), hitAxis));
 }
 
+int FieldOfView::wallsBetween(QPointF a, QPointF b) const
+{
+    int count = 0;
+    const QPointF d = b - a;
+    for (const QRectF & r : walls())
+    {
+        // slab test on the segment (t from 0 to 1)
+        qreal tMin = 0, tMax = 1;
+        bool hits = true;
+        const qreal origins[2] = {a.x(), a.y()}, dirs[2] = {d.x(), d.y()};
+        const qreal lows[2] = {r.left(), r.top()}, highs[2] = {r.right(), r.bottom()};
+        for (int axis = 0; axis < 2 && hits; axis++)
+        {
+            if (qFuzzyIsNull(dirs[axis]))
+            {
+                hits = origins[axis] >= lows[axis] && origins[axis] <= highs[axis];
+                continue;
+            }
+            qreal t1 = (lows[axis] - origins[axis]) / dirs[axis], t2 = (highs[axis] - origins[axis]) / dirs[axis];
+            if (t1 > t2)
+                std::swap(t1, t2);
+            tMin = qMax(tMin, t1);
+            tMax = qMin(tMax, t2);
+            hits = tMin <= tMax;
+        }
+        if (hits)
+            count++;
+    }
+    return count;
+}
+
 QPolygonF FieldOfView::castRays(QPointF origin, qreal fromAngle, qreal toAngle, qreal maxDistance, qreal step,
                                 QVector<qreal> *rayAngles) const
 {

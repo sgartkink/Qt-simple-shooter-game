@@ -166,6 +166,7 @@ void Grenade::explode()
             h->attackItem(damage, owner);
 
     owner->announceAttack(pos());
+    owner->makeSound(Sounds::Explosion, pos());
     mapView->startShakeScreen();
     GameClock::singleShot(300, this, [this](){ delete this; });
 }

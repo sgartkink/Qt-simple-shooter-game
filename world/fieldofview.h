@@ -28,6 +28,8 @@ public:
     bool canSee(QPointF eye, qreal aimAngle, QPointF target) const;
     // how far from `from` towards `to` before the first building wall (at most the distance to `to`)
     qreal clearDistance(QPointF from, QPointF to) const;
+    // how many buildings, wall pieces and closed doors the straight line between the two points goes through
+    int wallsBetween(QPointF a, QPointF b) const;
 
 private:
     const qreal VIEW_ANGLE = 30;

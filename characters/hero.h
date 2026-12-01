@@ -18,10 +18,12 @@ class MapWidget;
 #include "weapons/sniper.h"
 #include "weapons/grenade.h"
 #include "characters/herostats.h"
+#include "world/sounds.h"
 
 class Hero : public QObject, public ItemsOnScene
 {
     Q_OBJECT
+    friend class TestSounds;
     Q_PROPERTY(QPointF pos READ pos WRITE setPos)
 
 public:
@@ -48,7 +50,13 @@ public:
     void setScope(bool on, QPointF offset = QPointF());
 
     virtual void attackItem(int damage = 0, Hero * owner = nullptr);
-    void announceAttack(QPointF origin);     // tells the map this hero just fired, or its grenade went off, at origin
+    void announceAttack(QPointF origin);
+    void makeSound(Sounds::Kind kind, QPointF at);      // everyone else who can't see it hears it (MapWidget)
+    // footsteps: one every FOOTSTEP_EVERY px walked, unless sneaking (Ctrl: half speed, no footsteps)
+    void walked(qreal px);
+    bool isSneaking() const { return sneaking; }
+    void setSneaking(bool on) { sneaking = on; }
+    static constexpr qreal FOOTSTEP_EVERY = 20;     // tells the map this hero just fired, or its grenade went off, at origin
     void start();
     void heroAttacked(Hero * owner);
     void addKill();
@@ -102,6 +110,8 @@ protected:
     bool throwingGrenade = false;
     bool currentlyShooting = false;
     bool scoped = false;
+    bool sneaking = false;
+    qreal walkedSinceFootstep = 0;
     QPointF viewOffset;
 
     void resetHero();

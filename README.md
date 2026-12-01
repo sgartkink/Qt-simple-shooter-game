@@ -10,6 +10,7 @@ A top-down 2D shooter written in C++17 with Qt Widgets. You fight one AI bot on 
 - **Shot marker:** a red arc around your hero points to where an enemy just fired from (or where its grenade went off), hit or miss, so you can react to shots from the dark. Closer shots give a thicker arc.
 - **Weapons:** pistol, automatic rifle, shotgun and sniper rifle, each with its own magazine and reserve, plus grenades. Through the sniper's scope you stand still and, holding Shift, move your view with the mouse past the screen's edge; it stops where you would be looking behind a building. Hold Q longer to throw further. Grenades fly in an arc, bounce off walls, chests and heroes, and explode after 5 seconds.
 - **Houses:** six buildings you can walk into, with doors you open and close (E) and windows you can see and shoot through but not climb through. They have no roof, so a high grenade can be thrown in over the walls.
+- **Hearing:** footsteps, shots and explosions you can't see show up as ripples roughly where they came from, fainter further away and muffled by walls. Hold Ctrl to sneak: half speed, no footsteps. The bot hears you too and comes to check.
 - **Chests:** one appears every 30 seconds, sometimes indoors, with ammo, health, armour or grenades inside.
 - **The bot** sees exactly what you would in its place. It fights you (with the sniper rifle's scope when you are far away), hides while reloading, searches the spot where it last saw you (scanning through the scope), throws grenades around corners and dodges the grenades it sees.
 - **Rounds, pause and menu:** Esc pauses the game. Going back to the menu keeps the game frozen, so you can continue it later. The round length is set in Options.
@@ -27,6 +28,7 @@ A top-down 2D shooter written in C++17 with Qt Widgets. You fight one AI bot on 
 | 1 / 2 / 3 / 4 | Pistol / rifle / shotgun / sniper rifle |
 | Right mouse button | Sniper rifle: look through the scope (again to stop) |
 | Shift (hold, in the scope) | Move the view with the mouse |
+| Ctrl (hold) | Sneak |
 | X (hold) | Leaderboard |
 | Esc | Pause |
 

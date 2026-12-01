@@ -297,6 +297,7 @@ void MapWidget::showScopeMode()
 void MapWidget::releaseControls()
 {
     setPanning(false);
+    player->setSneaking(false);
     player->setDirectionUp(false);
     player->setDirectionDown(false);
     player->setDirectionLeft(false);
@@ -336,6 +337,26 @@ void MapWidget::updateRoundClock()
 {
     if (playerBarWidget)
         playerBarWidget->updateTimeLeft((roundMsLeft() + 999) / 1000);
+}
+
+void MapWidget::heroMadeSound(Hero *source, QPointF at, Sounds::Kind kind)
+{
+    for (QGraphicsItem * item : scene->items())
+    {
+        Hero * listener = dynamic_cast<Hero *>(item);
+        if (!listener || listener == source || !listener->isAlive())
+            continue;
+        const QPointF ear = listener->centre();
+        const qreal distance = QLineF(ear, at).length();
+        const qreal loudness = Sounds::loudness(kind, distance, fieldOfView.wallsBetween(ear, at));
+        if (loudness <= 0 || fieldOfView.canSee(ear, listener->lineAngle(), at))
+            continue;               // too quiet, or in sight anyway
+        const QPointF heardAt = Sounds::blurred(at, distance);
+        if (listener == player)
+            mapView->showSound(heardAt, kind, loudness);
+        else if (Bot * bot = dynamic_cast<Bot *>(listener))
+            bot->hearSound(heardAt);
+    }
 }
 
 void MapWidget::heroAttacked(Hero *attacker, QPointF origin)
@@ -423,6 +444,9 @@ void MapWidget::keyPressEvent(QKeyEvent *event)
         case Qt::Key_Shift:
             setPanning(true);
             break;
+        case Qt::Key_Control:
+            player->setSneaking(true);
+            break;
         case Qt::Key_X:
             leaderboard->setVisible(1);
             break;
@@ -464,6 +488,9 @@ void MapWidget::keyReleaseEvent(QKeyEvent *event)
         {
         case Qt::Key_Shift:
             setPanning(false);
+            break;
+        case Qt::Key_Control:
+            player->setSneaking(false);
             break;
         case Qt::Key_W:
             player->setDirectionUp(false);

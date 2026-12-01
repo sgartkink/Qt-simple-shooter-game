@@ -34,6 +34,7 @@ void Bot::nextMove()
         updateLineHeroMouse();      // sniping: standing still, like the player in the scope
     else
         move();
+    checkProgress();
 
     if (STATE_ATTACK)
         attack();
@@ -94,8 +95,40 @@ bool Bot::canSee(QGraphicsItem *item)
     return false;
 }
 
+void Bot::hearSound(QPointF at)
+{
+    if (!isAlive() || seesTarget)
+        return;
+    // the nearest free cell to where it seemed to come from (the guess may land in a wall)
+    QPoint cell = ((at - QPointF(size/2, size/2)) / 10).toPoint();
+    for (int r = 0; r <= 3 && mapWidget->getMap()->checkIfPointIsTaken(QPoint(qBound(0, cell.x(), MAP_SIZE_X_10), qBound(0, cell.y(), MAP_SIZE_Y_10))); r++)
+        for (QPoint step : {QPoint(r, 0), QPoint(-r, 0), QPoint(0, r), QPoint(0, -r)})
+            if (!mapWidget->getMap()->checkIfPointIsTaken(QPoint(qBound(0, cell.x() + step.x(), MAP_SIZE_X_10), qBound(0, cell.y() + step.y(), MAP_SIZE_Y_10))))
+            {
+                cell += step;
+                break;
+            }
+    cell = QPoint(qBound(0, cell.x(), MAP_SIZE_X_10), qBound(0, cell.y(), MAP_SIZE_Y_10));
+    if (mapWidget->getMap()->checkIfPointIsTaken(cell))
+        return;
+
+    const QPoint spot = cell * 10;
+    // already on its way to about there: keep the route
+    if (headingToLastSeen && QLineF(QPointF(spot), QPointF(destinationPoint)).length() < 30)
+        return;
+    lastSeenTarget = QPointF(spot) + QPointF(size/2, size/2);
+    chasing = true;
+    headingToLastSeen = true;
+    lookAroundTicks = 0;
+    goingOpenChest = false;
+    destinationPoint = spot;
+    path.clear();
+    pathFromAlgorithm = false;
+}
+
 void Bot::updateMemory()
 {
+    seesTarget = targetAttack != nullptr;
     if (targetAttack)
     {
         // in sight: remember where, and stop any search
@@ -273,7 +306,8 @@ void Bot::move()
         return;
     }
 
-    if (avoidGrenades())
+    waitingForGrenade = avoidGrenades();
+    if (waitingForGrenade)
     {
         resetDirections();
         updateLineHeroMouse();
@@ -303,13 +337,13 @@ void Bot::move()
         findPath();
 
     if (directionUp)
-        setPos(x(), y() - 2);
+        { setPos(x(), y() - 2); walked(2); }
     if (directionRight)
-        setPos(x() + 2, y());
+        { setPos(x() + 2, y()); walked(2); }
     if (directionDown)
-        setPos(x(), y() + 2);
+        { setPos(x(), y() + 2); walked(2); }
     if (directionLeft)
-        setPos(x() - 2, y());
+        { setPos(x() - 2, y()); walked(2); }
 
     numberOfAvailableDirections = 0;
     resetDirections();
@@ -519,6 +553,34 @@ void Bot::openDoorsInTheWay()
         if (Door * door = dynamic_cast<Door *>(item))
             if (!door->isOpen())
                 mapWidget->setDoorOpen(door, true);
+}
+
+void Bot::checkProgress()
+{
+    // standing still on purpose: sniping, looking around, waiting for a grenade to go off, dead
+    const bool meantToStand = isScoped() || lookAroundTicks > 0 || waitingForGrenade || !isAlive();
+    if (meantToStand || QLineF(pos(), progressFrom).length() > STUCK_RADIUS)
+    {
+        progressFrom = pos();
+        ticksWithoutProgress = 0;
+        return;
+    }
+    if (++ticksWithoutProgress < STUCK_TICKS)
+        return;
+
+    qWarning("bot: no progress for %d ticks at (%g,%g), heading to (%d,%d), path %s (%d waypoints), %s",
+             ticksWithoutProgress, x(), y(), destinationPoint.x(), destinationPoint.y(),
+             pathFromAlgorithm ? "followed" : "none", int(path.size()),
+             goingOpenChest ? "going to a chest" : headingToLastSeen ? "searching" : "wandering");
+    timesUnstuck++;
+    ticksWithoutProgress = 0;
+    progressFrom = pos();
+    path.clear();
+    pathFromAlgorithm = false;
+    goingOpenChest = false;
+    headingToLastSeen = false;
+    chasing = false;
+    randomNewDestinationPoint();
 }
 
 void Bot::chooseWeapon()

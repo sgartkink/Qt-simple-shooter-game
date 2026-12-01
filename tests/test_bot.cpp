@@ -32,6 +32,7 @@ private slots:
     void leavesTheScopeToSearchWhenThePlayerIsGone();
     void scansThroughTheScopeWhileLookingAround();
     void leavesTheScopeToDodgeAGrenade();
+    void dropsItsPlanWhenItMakesNoProgress();
 
 private:
     static bool notices(Bot & bot, Player * player, QPointF at, qreal facing, QPointF target);
@@ -575,6 +576,43 @@ void TestBot::leavesTheScopeToDodgeAGrenade()
         bot.nextMove();
     QVERIFY(bot.pos() != at);
     QVERIFY(QLineF(bot.centre(), grenade->pos()).length() >= bot.GRENADE_DANGER);
+}
+
+void TestBot::dropsItsPlanWhenItMakesNoProgress()
+{
+    // walled in on all four sides, so it can't move however it tries: after 3 s it gives up the plan and says so
+    World world;
+    world.player()->setPos(100, 1400);
+    Bot & bot = *world.addBot(QPointF(700, 700));
+    bot.start();
+    // a ring of wall cells round cell (70,70), on the grid too, so no route leads out either
+    for (QRect r : {QRect(69, 69, 3, 1), QRect(69, 71, 3, 1), QRect(69, 70, 1, 1), QRect(71, 70, 1, 1)})
+    {
+        Building * wall = new Building(r.width() * 10, r.height() * 10);
+        wall->setPos(r.left() * 10, r.top() * 10);
+        world.scene()->addItem(wall);
+        for (int x = r.left(); x <= r.right(); x++)
+            world.map()->getGridElement(x, r.top())->setTaken(true);
+    }
+    bot.destinationPoint = QPoint(900, 700);
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression("bot: no progress for 150 ticks.*"));
+    for (int i = 0; i < Bot::STUCK_TICKS + 5; i++)
+        bot.nextMove();
+    QCOMPARE(bot.timesUnstuck, 1);
+    QCOMPARE(bot.pos(), QPointF(700, 700));               // (it really couldn't move)
+
+    // standing still on purpose (looking around) doesn't count
+    World other;
+    other.player()->setPos(100, 1400);
+    Bot & looking = *other.addBot(QPointF(700, 700));
+    looking.start();
+    for (int i = 0; i < 4; i++)
+    {
+        looking.startLookingAround();
+        while (looking.lookAroundTicks > 0)
+            looking.nextMove();
+    }
+    QCOMPARE(looking.timesUnstuck, 0);
 }
 
 int runTestBot(int argc, char *argv[])

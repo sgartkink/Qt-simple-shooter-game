@@ -22,6 +22,8 @@ void Player::updateLineHeroMouse(QPoint mousePoint)
 
 void Player::nextMove()
 {
+    if (sneaking && (sneakTick++ % 2))     // sneaking: half speed
+        return;
     if (directionUp)
         changePosAndUpdateLine(0, -2);
     if (directionRight)
@@ -53,6 +55,7 @@ void Player::checkCorners(int addToX_corner1, int addToY_corner1, int addToX_cor
 void Player::newMove(int x_, int y_)
 {
     setPos(x() + x_, y() + y_);
+    walked(2);
     updateLineHeroMouse(savedMousePoint);
 
     emit (posChanged());

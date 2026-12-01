@@ -24,6 +24,23 @@ void Hero::attackItem(int damage, Hero *owner)
     }
 }
 
+void Hero::makeSound(Sounds::Kind kind, QPointF at)
+{
+    mapWidget->heroMadeSound(this, at, kind);
+}
+
+void Hero::walked(qreal px)
+{
+    if (sneaking)
+        return;
+    walkedSinceFootstep += px;
+    if (walkedSinceFootstep >= FOOTSTEP_EVERY)
+    {
+        walkedSinceFootstep = 0;
+        makeSound(Sounds::Footstep, centre());
+    }
+}
+
 void Hero::setScope(bool on, QPointF offset)
 {
     scoped = on;

@@ -16,6 +16,13 @@ MapView::MapView(QGraphicsScene *scene, QWidget *parent)
 
     shotMarkerTimer.setInterval(SHOT_MARKER_FRAME);
     connect(&shotMarkerTimer, &QTimer::timeout, this, &MapView::updateShotMarker);
+    soundTimer.setInterval(30);
+    connect(&soundTimer, &QTimer::timeout, this, [this]()
+    {
+        viewport()->update();
+        if (heardSounds.isEmpty(GameClock::now()))
+            soundTimer.stop();
+    });
 }
 
 MapView::~MapView()
@@ -50,6 +57,15 @@ void MapView::drawForeground(QPainter *painter, const QRectF &rect)
 
     if (markedHero)
         shotMarker.paint(painter, markedHeroCentre(), msSinceShot());
+    if (!heardSounds.getRipples().isEmpty())
+        heardSounds.paint(painter, mapToScene(viewport()->rect()).boundingRect(), GameClock::now());
+}
+
+void MapView::showSound(QPointF at, Sounds::Kind kind, qreal loudness)
+{
+    heardSounds.add(at, kind, loudness, GameClock::now());
+    if (!soundTimer.isActive())
+        soundTimer.start();
 }
 
 void MapView::showShot(const QGraphicsItem *hero, QPointF origin)

@@ -48,6 +48,7 @@ void Shooting::shot()
     else
         createBullet();
     owner->announceAttack(owner->sceneBoundingRect().center());
+    owner->makeSound(Sounds::Shot, owner->centre());
 
     gun->decreaseAmmo();
     if (gun->ammoLoaded() == 0)

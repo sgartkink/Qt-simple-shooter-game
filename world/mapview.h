@@ -11,6 +11,7 @@ class ShakeScreen;
 #include "world/map.h"
 #include "world/fieldofview.h"
 #include "world/shotmarker.h"
+#include "world/sounds.h"
 
 class MapView : public QGraphicsView
 {
@@ -25,6 +26,9 @@ public:
     // marks around `hero` where an enemy fired from, on top of the darkness
     void showShot(const QGraphicsItem * hero, QPointF origin);
     void clearShot();
+    // a sound the player heard, as a ripple where it seemed to come from (over the darkness)
+    void showSound(QPointF at, Sounds::Kind kind, qreal loudness);
+    const HeardSounds & getHeardSounds() const { return heardSounds; }
     const ShotMarker & getShotMarker() const { return shotMarker; }
     bool isShotMarkerShown() const { return markedHero && shotMarker.isActiveAt(msSinceShot()); }
 
@@ -42,6 +46,8 @@ private:
     const QGraphicsItem * markedHero = nullptr;
     qint64 shotAt = 0;             // game time of the shot marked, so its fade stops while the game is paused
     qint64 msSinceShot() const { return GameClock::now() - shotAt; }
+    HeardSounds heardSounds;
+    QTimer soundTimer;              // repaints while ripples show
     QTimer shotMarkerTimer;        // repaints the marker while it shows: it fades, and follows the hero
     QRect shotMarkerPainted;       // the viewport area it was last drawn in
     const int SHOT_MARKER_FRAME = 16;
