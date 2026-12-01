@@ -7,6 +7,8 @@
 #include <QRectF>
 #include <QVector>
 
+class Door;
+
 // an area cut out of the darkness; the brush's alpha says how much (255 = fully visible)
 struct VisiblePiece
 {
@@ -38,6 +40,13 @@ private:
     const qreal WALL_DEPTH = 3;
 
     QVector<QRectF> buildings;
+    QVector<const Door *> doors;            // block the view while closed
+
+    // the buildings, and the doors that are closed now; rebuilt only when a door has opened or closed
+    const QVector<QRectF> & walls() const;
+    mutable QVector<QRectF> wallCache;
+    mutable quint64 cachedDoorState = 0;
+    mutable bool wallCacheValid = false;
 
     // ray end points in angle order; rayAngles (if given) receives each point's angle
     QPolygonF castRays(QPointF origin, qreal fromAngle, qreal toAngle, qreal maxDistance, qreal step,

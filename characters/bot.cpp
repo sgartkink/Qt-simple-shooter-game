@@ -250,7 +250,8 @@ bool Bot::checkIfItemsBetweenBotAndTarget()
     {
         Building * b = dynamic_cast<Building *>(*it);
         Chest * c = dynamic_cast<Chest *>(*it);
-        if (b || c)
+        Door * d = dynamic_cast<Door *>(*it);
+        if (b || c || (d && !d->isOpen()))         // windows and open doors don't count
             return true;
     }
     return false;
@@ -279,6 +280,7 @@ void Bot::move()
         return;
     }
 
+    openDoorsInTheWay();
     checkIfBotIsCloseToDestinationPoint();
 
     if (qFabs(x() - destinationPoint.x()) >= 2)
@@ -508,6 +510,15 @@ void Bot::updateLineHeroMouse([[maybe_unused]] QPoint mousePoint)
     else
         lineHeroMouse.setLine(x(), y(), destinationPoint.x(), destinationPoint.y());
     setRotation(-1 * lineHeroMouse.angle());
+}
+
+void Bot::openDoorsInTheWay()
+{
+    // its routes go through doorways (their cells are free on the grid): a closed door it is about to walk into opens
+    for (QGraphicsItem * item : scene->items(QRectF(x() - 3, y() - 3, size + 6, size + 6)))
+        if (Door * door = dynamic_cast<Door *>(item))
+            if (!door->isOpen())
+                mapWidget->setDoorOpen(door, true);
 }
 
 void Bot::chooseWeapon()

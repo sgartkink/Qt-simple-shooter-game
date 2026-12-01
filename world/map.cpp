@@ -52,6 +52,98 @@ Map::Map(QGraphicsScene * scene)
     addBuilding(QPoint(52,115));
     addBuilding(QPoint(74,96));
     addBuilding(QPoint(89,95));
+
+    // houses: (left, top, width, height) in cells, then their doors and windows as gaps in the walls
+    addHouse(QRect(108, 30, 12, 8), { QRect(113, 37, 2, 1) },
+             { QRect(110, 30, 2, 1), QRect(116, 30, 2, 1), QRect(119, 33, 1, 2) });
+    addHouse(QRect(15, 100, 10, 8), { QRect(24, 103, 1, 2) },
+             { QRect(15, 103, 1, 2), QRect(18, 100, 2, 1) });
+    addHouse(QRect(125, 60, 8, 6), { QRect(125, 62, 1, 2) },
+             { QRect(132, 62, 1, 2) });
+    addHouse(QRect(85, 130, 12, 8), { QRect(90, 130, 2, 1), QRect(96, 133, 1, 2) },
+             { QRect(88, 137, 2, 1), QRect(92, 137, 2, 1) });
+    addHouse(QRect(25, 70, 10, 6), { QRect(29, 75, 2, 1) },
+             { QRect(27, 70, 2, 1), QRect(34, 72, 1, 2) });
+    addHouse(QRect(130, 95, 8, 8), { QRect(133, 95, 2, 1) },
+             { QRect(130, 98, 1, 2), QRect(133, 102, 2, 1) });
+}
+
+void Map::addHouse(QRect outer, const QVector<QRect> &doorGaps, const QVector<QRect> &windowGaps)
+{
+    houses.append(outer);
+
+    // the floor, drawn under everything; it is not an ItemsOnScene, so nothing collides with it
+    QGraphicsRectItem * floor = scene->addRect(QRectF(outer.left() * 10, outer.top() * 10, outer.width() * 10, outer.height() * 10),
+                                               Qt::NoPen, QColor(235, 228, 215));
+    floor->setZValue(-1);
+
+    auto inGap = [&](QPoint cell) {
+        for (const QRect & gap : doorGaps + windowGaps)
+            if (gap.contains(cell))
+                return true;
+        return false;
+    };
+
+    // the walls: runs of wall cells along each side, as Building pieces, skipping the gaps
+    auto addRun = [&](QPoint from, QPoint step, int length) {
+        int runStart = -1;
+        for (int i = 0; i <= length; i++)
+        {
+            const QPoint cell = from + step * i;
+            const bool wall = i < length && !inGap(cell);
+            if (wall && runStart < 0)
+                runStart = i;
+            if (!wall && runStart >= 0)
+            {
+                const QPoint first = from + step * runStart;
+                const int cells = i - runStart;
+                Building * piece = new Building(step.x() ? cells * 10 : 10, step.y() ? cells * 10 : 10);
+                piece->setPos(first.x() * 10, first.y() * 10);
+                scene->addItem(piece);
+                for (int k = 0; k < cells; k++)
+                    vector[first.x() + step.x() * k][first.y() + step.y() * k]->setTaken(true);
+                runStart = -1;
+            }
+        }
+    };
+    addRun(outer.topLeft(), QPoint(1, 0), outer.width());
+    addRun(QPoint(outer.left(), outer.bottom()), QPoint(1, 0), outer.width());
+    addRun(QPoint(outer.left(), outer.top() + 1), QPoint(0, 1), outer.height() - 2);
+    addRun(QPoint(outer.right(), outer.top() + 1), QPoint(0, 1), outer.height() - 2);
+
+    for (const QRect & gap : doorGaps)
+    {
+        Door * door = new Door(gap.width() * 10, gap.height() * 10);
+        door->setPos(gap.left() * 10, gap.top() * 10);
+        scene->addItem(door);
+        doors.append(door);
+        doorCells.append(gap);      // left free on the grid: paths go through doors, which can be opened
+    }
+    for (const QRect & gap : windowGaps)
+    {
+        WindowPane * window = new WindowPane(gap.width() * 10, gap.height() * 10);
+        window->setPos(gap.left() * 10, gap.top() * 10);
+        scene->addItem(window);
+        for (int x = gap.left(); x <= gap.right(); x++)
+            for (int y = gap.top(); y <= gap.bottom(); y++)
+                vector[x][y]->setTaken(true);
+    }
+}
+
+bool Map::isIndoors(QPoint cell) const
+{
+    for (const QRect & house : houses)
+        if (house.contains(cell))
+            return true;
+    return false;
+}
+
+bool Map::isDoorCell(QPoint cell) const
+{
+    for (const QRect & gap : doorCells)
+        if (gap.contains(cell))
+            return true;
+    return false;
 }
 
 void Map::addBuilding(QPointF p)

@@ -1,5 +1,6 @@
 #include "world/fieldofview.h"
 #include "world/building.h"
+#include "world/door.h"
 
 #include <QLineF>
 #include <QtMath>
@@ -7,10 +8,33 @@
 
 FieldOfView::FieldOfView(QGraphicsScene *scene)
 {
-    // buildings never move, so their rectangles are collected once
+    // buildings (and the walls of houses) never move, so their rectangles are collected once; doors open and close,
+    // so they are asked each time
     for (QGraphicsItem * item : scene->items())
+    {
         if (Building * b = dynamic_cast<Building *>(item))
             buildings.append(QRectF(b->pos(), b->rect().size()));
+        if (Door * d = dynamic_cast<Door *>(item))
+            doors.append(d);
+    }
+}
+
+const QVector<QRectF> & FieldOfView::walls() const
+{
+    quint64 closed = 0;
+    for (int i = 0; i < doors.size(); i++)
+        if (!doors[i]->isOpen())
+            closed |= quint64(1) << (i % 64);
+    if (!wallCacheValid || closed != cachedDoorState)
+    {
+        wallCache = buildings;
+        for (const Door * door : doors)
+            if (!door->isOpen())
+                wallCache.append(QRectF(door->pos(), door->rect().size()));
+        cachedDoorState = closed;
+        wallCacheValid = true;
+    }
+    return wallCache;
 }
 
 QVector<VisiblePiece> FieldOfView::visibleArea(QPointF origin, qreal aimAngle) const
@@ -86,7 +110,7 @@ QPolygonF FieldOfView::castRays(QPointF origin, qreal fromAngle, qreal toAngle, 
         angles.append(qMin(fromAngle + i*step, toAngle));
 
     // extra rays just beside every building corner, so shadow edges are exact
-    for (const QRectF & b : buildings)
+    for (const QRectF & b : walls())
         for (QPointF corner : {b.topLeft(), b.topRight(), b.bottomLeft(), b.bottomRight()})
         {
             QLineF line(origin, corner);
@@ -128,9 +152,8 @@ qreal FieldOfView::rayDistance(QPointF origin, QPointF direction, qreal maxDista
     qreal nearest = maxDistance;
     hitAxis = -1;
 
-    for (int i = 0; i < buildings.size(); i++)
+    for (const QRectF & r : walls())
     {
-        const QRectF & r = buildings[i];
         qreal tMin = 0;
         qreal tMax = nearest;
         int enterAxis = -1;

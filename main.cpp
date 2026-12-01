@@ -14,7 +14,7 @@ int main(int argc, char *argv[])
 /*
  * 4. granaty - DONE
  * 5. wiecej broni i amunicji - DONE
- * 6. wchodzenie do budynkow
+ * 6. wchodzenie do budynkow - DONE
  * 7. skrzynie - DONE
  * 8. snajperka - DONE
  * 9. AI dla botow - DONE

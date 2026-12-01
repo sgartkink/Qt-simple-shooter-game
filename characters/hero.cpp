@@ -167,8 +167,9 @@ bool Hero::isBlockedAt(qreal x_, qreal y_)
 {
     // check every item at the point, not just the topmost one: an explosion or bullet on top must not hide a wall
     for (QGraphicsItem * item : scene->items(QPointF(x_, y_)))
-        if (item != this && dynamic_cast<ItemsOnScene *>(item))
-            return true;
+        if (ItemsOnScene * thing = dynamic_cast<ItemsOnScene *>(item))
+            if (item != this && thing->blocksWalking())      // not an open door
+                return true;
     return false;
 }
 

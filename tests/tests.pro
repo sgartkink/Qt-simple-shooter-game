@@ -19,7 +19,8 @@ SOURCES += \
     test_game.cpp \
     test_shotmarker.cpp \
     test_flow.cpp \
-    test_sniper.cpp
+    test_sniper.cpp \
+    test_houses.cpp
 
 HEADERS += \
     helpers.h

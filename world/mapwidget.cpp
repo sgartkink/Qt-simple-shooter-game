@@ -90,9 +90,49 @@ QPoint MapWidget::randNewFreePos()
     QPoint p;
     do {
         p = QPoint(QRandomGenerator::global()->bounded(MAP_SIZE_X_10), QRandomGenerator::global()->bounded(MAP_SIZE_Y_10));
-    } while(map->checkIfPointIsTaken(p) || map->checkIfPointIsTaken(QPoint(p.x()+1, p.y())));
+    } while(map->checkIfPointIsTaken(p) || map->checkIfPointIsTaken(QPoint(p.x()+1, p.y()))
+            || map->isIndoors(p) || map->isIndoors(QPoint(p.x()+1, p.y())));
 
     return p;
+}
+
+QPoint MapWidget::randNewChestPos()
+{
+    QPoint p;
+    do {
+        p = QPoint(QRandomGenerator::global()->bounded(MAP_SIZE_X_10), QRandomGenerator::global()->bounded(MAP_SIZE_Y_10));
+    } while(map->checkIfPointIsTaken(p) || map->checkIfPointIsTaken(QPoint(p.x()+1, p.y()))
+            || map->isDoorCell(p) || map->isDoorCell(QPoint(p.x()+1, p.y())));
+
+    return p;
+}
+
+Door * MapWidget::doorWithinReach(QPointF from) const
+{
+    // the nearest door whose edge is within 20 px
+    Door * nearest = nullptr;
+    qreal nearestDistance = 20;
+    for (Door * door : map->getDoors())
+    {
+        const QRectF r = door->sceneBoundingRect();
+        const qreal dx = std::max({r.left() - from.x(), 0.0, from.x() - r.right()});
+        const qreal dy = std::max({r.top() - from.y(), 0.0, from.y() - r.bottom()});
+        const qreal distance = qSqrt(dx * dx + dy * dy);
+        if (distance <= nearestDistance)
+        {
+            nearest = door;
+            nearestDistance = distance;
+        }
+    }
+    return nearest;
+}
+
+void MapWidget::setDoorOpen(Door *door, bool open)
+{
+    if (door->isOpen() == open || (!open && !door->canClose()))
+        return;
+    door->setOpen(open);
+    updateFieldOfView();        // what the player sees through the doorway changes
 }
 
 void MapWidget::showCountdown(const QString &text, const int &s)
@@ -395,7 +435,10 @@ void MapWidget::keyPressEvent(QKeyEvent *event)
                         startThrowingGrenade();
                     break;
                 case Qt::Key_E:
-                    checkChestsInArea();
+                    // a chest within reach first; otherwise a door
+                    if (!checkChestsInArea())
+                        if (Door * door = doorWithinReach(player->centre()))
+                            setDoorOpen(door, !door->isOpen());
                     break;
                 case Qt::Key_R:
                     if (!player->isCurrentlyShooting() && !player->gun()->isFull())
@@ -460,8 +503,9 @@ void MapWidget::stopThrowingGrenade()
     player->toggleThrowingGrenade();
 }
 
-void MapWidget::checkChestsInArea()
+bool MapWidget::checkChestsInArea()
 {
+    bool opened = false;
     QPainterPath path;
     path.addEllipse(player->mapToScene(player->rect().center()), 25, 25);
 
@@ -471,12 +515,14 @@ void MapWidget::checkChestsInArea()
         {
             c->open(player, messageAtTopOfScreen);
             map->removeChest(c);
+            opened = true;
         }
+    return opened;
 }
 
 void MapWidget::createChest()
 {
-    map->addChest(randNewFreePos());
+    map->addChest(randNewChestPos());
 }
 
 MapWidget::~MapWidget()

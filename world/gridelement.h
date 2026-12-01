@@ -15,6 +15,7 @@ public:
 
     void setPosition(int p) { position = p; }
     void toggleTaken() { taken = !taken; }
+    void setTaken(bool t) { taken = t; }
 
 private:
     bool taken = false;

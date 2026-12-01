@@ -21,7 +21,7 @@ void Bullet::move()
     for (QGraphicsItem * item : collidingItems())
     {
         ItemsOnScene * target = dynamic_cast<ItemsOnScene *>(item);
-        if (!target || target == owner)
+        if (!target || target == owner || !target->stopsBullets())     // windows and open doors let it through
             continue;
 
         if (dynamic_cast<Hero *>(target))

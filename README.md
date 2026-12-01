@@ -9,7 +9,8 @@ A top-down 2D shooter written in C++17 with Qt Widgets. You fight one AI bot on 
 - **Limited view:** you only see a 30° cone in the direction you aim (fading out over another 10° on each side) and a small circle around you. Buildings cast shadows, so anyone behind a wall stays hidden.
 - **Shot marker:** a red arc around your hero points to where an enemy just fired from (or where its grenade went off), hit or miss, so you can react to shots from the dark. Closer shots give a thicker arc.
 - **Weapons:** pistol, automatic rifle, shotgun and sniper rifle, each with its own magazine and reserve, plus grenades. Through the sniper's scope you stand still and, holding Shift, move your view with the mouse past the screen's edge; it stops where you would be looking behind a building. Hold Q longer to throw further. Grenades fly in an arc, bounce off walls, chests and heroes, and explode after 5 seconds.
-- **Chests:** one appears every 30 seconds, with ammo, health, armour or grenades inside.
+- **Houses:** six buildings you can walk into, with doors you open and close (E) and windows you can see and shoot through but not climb through. They have no roof, so a high grenade can be thrown in over the walls.
+- **Chests:** one appears every 30 seconds, sometimes indoors, with ammo, health, armour or grenades inside.
 - **The bot** sees exactly what you would in its place. It fights you (with the sniper rifle's scope when you are far away), hides while reloading, searches the spot where it last saw you (scanning through the scope), throws grenades around corners and dodges the grenades it sees.
 - **Rounds, pause and menu:** Esc pauses the game. Going back to the menu keeps the game frozen, so you can continue it later. The round length is set in Options.
 
@@ -22,7 +23,7 @@ A top-down 2D shooter written in C++17 with Qt Widgets. You fight one AI bot on 
 | Left mouse button | Shoot (hold for automatic fire) |
 | R | Reload |
 | Q | Throw a grenade (hold to throw further) |
-| E | Open a chest next to you |
+| E | Open a chest next to you, or open/close a door |
 | 1 / 2 / 3 / 4 | Pistol / rifle / shotgun / sniper rifle |
 | Right mouse button | Sniper rifle: look through the scope (again to stop) |
 | Shift (hold, in the scope) | Move the view with the mouse |
@@ -70,7 +71,7 @@ LSAN_OPTIONS=suppressions=../../tests/lsan.supp ./tests
 |---|---|
 | `core/` | Constants, the game clock (game time that stops while paused) and saved settings |
 | `ui/` | Windows, menus, the bottom bar and the overlays |
-| `world/` | The map, the view, the field of view, the shot marker and the objects on the map |
+| `world/` | The map and its houses, the view, the field of view, the shot marker and the objects on the map |
 | `characters/` | The player, the bot and its pathfinding, kill/death stats |
 | `weapons/` | Guns, bullets and grenades |
 | `tests/` | The test suite |

@@ -13,6 +13,8 @@ public:
     virtual ~ItemsOnScene();
 
     virtual void attackItem(int damage = 0, Hero * owner = nullptr) = 0;
+    virtual bool blocksWalking() const { return true; }     // heroes can't walk into it
+    virtual bool stopsBullets() const { return true; }
     double getHeight() const { return height; }
 
 protected:

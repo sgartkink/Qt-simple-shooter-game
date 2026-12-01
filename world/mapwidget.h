@@ -68,7 +68,11 @@ public:
     const FieldOfView & getFieldOfView() const { return fieldOfView; }
     QSize viewSize() const { return mapView->viewport()->size(); }
 
-    QPoint randNewFreePos();
+    QPoint randNewFreePos();            // two free cells side by side, outside the houses (for heroes)
+    QPoint randNewChestPos();           // two free cells side by side, maybe indoors, never in a doorway
+    // E: a door within reach opens or closes (anyone may open one; the bot does when it walks into one)
+    Door * doorWithinReach(QPointF from) const;
+    void setDoorOpen(Door * door, bool open);
     void heroAttacked(Hero * attacker, QPointF origin);     // marks an enemy's shot or grenade explosion around the player
     void showCountdown(const QString &text, const int &s);
 
@@ -113,7 +117,7 @@ private:
     void roundTimeUp();
     void endRound();
     void updateRoundClock();
-    void checkChestsInArea();
+    bool checkChestsInArea();       // returns whether one was opened
 
     bool panning = false;
     QPointF lookPoint;          // the target while panning: under the cursor, always somewhere the hero can see

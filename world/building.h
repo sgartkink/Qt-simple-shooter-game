@@ -6,7 +6,8 @@
 class Building : public ItemsOnScene
 {
 public:
-    Building();
+    // a solid block (40×40 by default) or a piece of a house's wall
+    Building(qreal width = 40, qreal height = 40);
     virtual ~Building();
 
     virtual void attackItem([[maybe_unused]]int damage = 0, [[maybe_unused]]Hero * owner = nullptr) {}

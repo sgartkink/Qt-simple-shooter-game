@@ -31,6 +31,8 @@ SOURCES += \
     $$PWD/world/gridelement.cpp \
     $$PWD/world/itemsonscene.cpp \
     $$PWD/world/building.cpp \
+    $$PWD/world/door.cpp \
+    $$PWD/world/windowpane.cpp \
     $$PWD/world/chest.cpp \
     $$PWD/world/shakescreen.cpp \
     $$PWD/world/fieldofview.cpp \
@@ -72,6 +74,8 @@ HEADERS += \
     $$PWD/world/gridelement.h \
     $$PWD/world/itemsonscene.h \
     $$PWD/world/building.h \
+    $$PWD/world/door.h \
+    $$PWD/world/windowpane.h \
     $$PWD/world/chest.h \
     $$PWD/world/shakescreen.h \
     $$PWD/world/fieldofview.h \

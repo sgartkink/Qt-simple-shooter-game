@@ -17,6 +17,7 @@ class Grenade : public QObject, public QGraphicsRectItem
     Q_OBJECT
     friend class TestBot;
     friend class TestWeapons;
+    friend class TestHouses;
 
 public:
     Grenade(Hero * owner, double addedVelocity, MapView * mapView = nullptr);

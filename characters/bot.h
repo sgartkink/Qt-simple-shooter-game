@@ -13,6 +13,7 @@ class Chest;
 class Bot : public Hero
 {
     friend class TestBot;
+    friend class TestHouses;
 
 public:
     Bot(MapWidget * mapWidget);
@@ -66,6 +67,7 @@ private:
     const qreal MAX_LOOK_DISTANCE = 1000;
     bool sniperHasAmmo() { return sniper.ammoLoaded() + sniper.ammoOwned() > 0; }
     void chooseWeapon();
+    void openDoorsInTheWay();
     void updateScope();
     QPointF lookOffsetTowards(QPointF point) const;
 
