@@ -163,7 +163,12 @@ void Grenade::explode()
     QList<QGraphicsItem *> listOfItemsWithinExplosionRange = mainScene->items(path);
     for (auto it = listOfItemsWithinExplosionRange.begin(); it != listOfItemsWithinExplosionRange.end(); it++)
         if (Hero * h = dynamic_cast<Hero*>(*it))
+        {
+            const QPointF at = h->centre();
             h->attackItem(damage, owner);
+            if (h != owner)
+                owner->landedHit(h, at);
+        }
 
     owner->announceAttack(pos());
     owner->makeSound(Sounds::Explosion, pos());

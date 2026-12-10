@@ -20,8 +20,14 @@ void Hero::attackItem(int damage, Hero *owner)
     if (alive)
     {
         armor -= damage;
+        mapWidget->heroHurt(this, damage);
         heroAttacked(owner);
     }
+}
+
+void Hero::landedHit(Hero *target, QPointF at)
+{
+    mapWidget->heroLandedHit(this, target, at);
 }
 
 void Hero::makeSound(Sounds::Kind kind, QPointF at)
@@ -81,6 +87,7 @@ void Hero::checkIfStillExist(Hero *owner)
 
         if (owner && owner != this)
             owner->addKill();
+        mapWidget->heroKilled(this, owner);
     }
 }
 

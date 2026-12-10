@@ -38,6 +38,7 @@ SOURCES += \
     $$PWD/world/fieldofview.cpp \
     $$PWD/world/shotmarker.cpp \
     $$PWD/world/sounds.cpp \
+    $$PWD/world/hitfeedback.cpp \
     $$PWD/characters/hero.cpp \
     $$PWD/characters/player.cpp \
     $$PWD/characters/bot.cpp \
@@ -82,6 +83,7 @@ HEADERS += \
     $$PWD/world/fieldofview.h \
     $$PWD/world/shotmarker.h \
     $$PWD/world/sounds.h \
+    $$PWD/world/hitfeedback.h \
     $$PWD/characters/hero.h \
     $$PWD/characters/player.h \
     $$PWD/characters/bot.h \

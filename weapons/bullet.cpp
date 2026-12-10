@@ -24,8 +24,12 @@ void Bullet::move()
         if (!target || target == owner || !target->stopsBullets())     // windows and open doors let it through
             continue;
 
-        if (dynamic_cast<Hero *>(target))
-            target->attackItem(damage, owner);
+        if (Hero * hero = dynamic_cast<Hero *>(target))
+        {
+            const QPointF at = sceneBoundingRect().center();
+            hero->attackItem(damage, owner);
+            owner->landedHit(hero, at);
+        }
         delete this;
         return;
     }

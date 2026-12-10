@@ -13,6 +13,7 @@ int runTestFlow(int argc, char *argv[]);
 int runTestSniper(int argc, char *argv[]);
 int runTestHouses(int argc, char *argv[]);
 int runTestSounds(int argc, char *argv[]);
+int runTestFeedback(int argc, char *argv[]);
 
 int main(int argc, char *argv[])
 {
@@ -26,7 +27,7 @@ int main(int argc, char *argv[])
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settings.path());
 
     int failedClasses = 0;
-    for (auto run : {runTestPathfinding, runTestWeapons, runTestFieldOfView, runTestBot, runTestGame, runTestShotMarker, runTestFlow, runTestSniper, runTestHouses, runTestSounds})
+    for (auto run : {runTestPathfinding, runTestWeapons, runTestFieldOfView, runTestBot, runTestGame, runTestShotMarker, runTestFlow, runTestSniper, runTestHouses, runTestSounds, runTestFeedback})
         if (run(argc, argv) != 0)
             failedClasses++;
     return failedClasses;

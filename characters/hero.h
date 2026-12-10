@@ -54,6 +54,8 @@ public:
     void makeSound(Sounds::Kind kind, QPointF at);      // everyone else who can't see it hears it (MapWidget)
     // footsteps: one every FOOTSTEP_EVERY px walked, unless sneaking (Ctrl: half speed, no footsteps)
     void walked(qreal px);
+    // a hit of this hero's landed on `target` at `at` (MapWidget shows the player's own)
+    void landedHit(Hero * target, QPointF at);
     bool isSneaking() const { return sneaking; }
     void setSneaking(bool on) { sneaking = on; }
     static constexpr qreal FOOTSTEP_EVERY = 20;     // tells the map this hero just fired, or its grenade went off, at origin

@@ -16,6 +16,13 @@ MapView::MapView(QGraphicsScene *scene, QWidget *parent)
 
     shotMarkerTimer.setInterval(SHOT_MARKER_FRAME);
     connect(&shotMarkerTimer, &QTimer::timeout, this, &MapView::updateShotMarker);
+    feedbackTimer.setInterval(30);
+    connect(&feedbackTimer, &QTimer::timeout, this, [this]()
+    {
+        viewport()->update();
+        if (!hitFeedback.isActive(GameClock::now()))
+            feedbackTimer.stop();
+    });
     soundTimer.setInterval(30);
     connect(&soundTimer, &QTimer::timeout, this, [this]()
     {
@@ -59,6 +66,22 @@ void MapView::drawForeground(QPainter *painter, const QRectF &rect)
         shotMarker.paint(painter, markedHeroCentre(), msSinceShot());
     if (!heardSounds.getRipples().isEmpty())
         heardSounds.paint(painter, mapToScene(viewport()->rect()).boundingRect(), GameClock::now());
+    if (feedbackTimer.isActive())
+        hitFeedback.paint(painter, mapToScene(viewport()->rect()).boundingRect(), GameClock::now());
+}
+
+void MapView::showHurt(int damage)
+{
+    hitFeedback.hurt(damage, GameClock::now());
+    feedbackTimer.start();
+    viewport()->update();
+}
+
+void MapView::showHitMark(QPointF at, bool kill)
+{
+    hitFeedback.addMark(at, kill, GameClock::now());
+    feedbackTimer.start();
+    viewport()->update();
 }
 
 void MapView::showSound(QPointF at, Sounds::Kind kind, qreal loudness)

@@ -14,6 +14,7 @@ public:
     MessageAtTopOfScreen(QWidget *parent = nullptr, Qt::WindowFlags f = Qt::WindowFlags());
 
     void showMessage(QString text);
+    QString text() const { return label.text(); }
 
 private:
     QGridLayout * gridLayout = new QGridLayout(this);

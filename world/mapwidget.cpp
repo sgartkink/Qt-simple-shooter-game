@@ -339,6 +339,35 @@ void MapWidget::updateRoundClock()
         playerBarWidget->updateTimeLeft((roundMsLeft() + 999) / 1000);
 }
 
+void MapWidget::heroHurt(Hero *hero, int damage)
+{
+    if (hero == player && damage > 0)
+        mapView->showHurt(damage);
+}
+
+void MapWidget::heroLandedHit(Hero *attacker, Hero *target, QPointF at)
+{
+    if (attacker != player || target == player)
+        return;
+    // only where the player can see it: the dark hides hits too
+    const QPointF eye = player->centre();
+    if (fieldOfView.canSee(eye, player->lineAngle(), at))
+        mapView->showHitMark(at, !target->isAlive());
+}
+
+void MapWidget::heroKilled(Hero *victim, Hero *killer)
+{
+    if (!messageAtTopOfScreen)
+        return;
+    const QString victimName = victim->getHeroStats()->getName();
+    if (victim == player)
+        messageAtTopOfScreen->showMessage(!killer ? "You died"
+                                          : killer == player ? "You killed yourself"
+                                          : killer->getHeroStats()->getName() + " killed you");
+    else if (killer == player)
+        messageAtTopOfScreen->showMessage("You killed " + victimName);
+}
+
 void MapWidget::heroMadeSound(Hero *source, QPointF at, Sounds::Kind kind)
 {
     for (QGraphicsItem * item : scene->items())

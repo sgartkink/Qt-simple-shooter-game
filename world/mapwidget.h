@@ -75,7 +75,11 @@ public:
     void setDoorOpen(Door * door, bool open);
     void heroAttacked(Hero * attacker, QPointF origin);
     // a sound: every other living hero that can't see where it came from hears it, muffled by walls
-    void heroMadeSound(Hero * source, QPointF at, Sounds::Kind kind);     // marks an enemy's shot or grenade explosion around the player
+    void heroMadeSound(Hero * source, QPointF at, Sounds::Kind kind);
+    // feedback on the player's screen: being hurt, its own hits landing (where it can see them), kills
+    void heroHurt(Hero * hero, int damage);
+    void heroLandedHit(Hero * attacker, Hero * target, QPointF at);
+    void heroKilled(Hero * victim, Hero * killer);     // marks an enemy's shot or grenade explosion around the player
     void showCountdown(const QString &text, const int &s);
 
 public slots:
