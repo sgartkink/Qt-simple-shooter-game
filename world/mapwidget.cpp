@@ -10,6 +10,7 @@ MapWidget::MapWidget(PlayerBarWidget *playerBarWidget, MainWidget *parent, Qt::W
       playerBarWidget(playerBarWidget)
 {
     qhboxLayout->addWidget(mapView);
+    qhboxLayout->setContentsMargins(0, 0, 0, 0);
     setStyleSheet("border: 0px");
 
     connect(player, &Player::ammoChangedReloading, playerBarWidget, [playerBarWidget, this]()
@@ -164,7 +165,7 @@ void MapWidget::cursorMoved(QPoint at)
         const QPoint delta = at - cursorAt;
         if (!delta.isNull())
         {
-            panScope(delta);
+            panScope(QPointF(delta) / mapView->zoom());     // the mouse moves in window pixels, the target in map ones
             QCursor::setPos(mapView->viewport()->mapToGlobal(cursorAt));
         }
         return;
@@ -228,7 +229,7 @@ void MapWidget::setPanning(bool on)
 
 QPointF MapWidget::cameraCentreFor(QPointF centre) const
 {
-    const QSizeF screen = mapView->viewport()->size();
+    const QSizeF screen = viewSize();
     return QPointF(qBound(screen.width() / 2, centre.x(), MAP_SIZE_X_FULL - screen.width() / 2),
                    qBound(screen.height() / 2, centre.y(), MAP_SIZE_Y_FULL - screen.height() / 2));
 }
@@ -262,11 +263,11 @@ void MapWidget::followTarget()
 {
     // the screen moves so the target stays under the cursor; where it can't (the map's edge), the cursor moves to the
     // target instead
-    const QPointF cursorFromCentre = QPointF(cursorAt) - QRectF(mapView->viewport()->rect()).center();
+    const QPointF cursorFromCentre = (QPointF(cursorAt) - QRectF(mapView->viewport()->rect()).center()) / mapView->zoom();
     const QPointF centre = cameraCentreFor(lookPoint - cursorFromCentre);
     player->setScope(true, centre - player->centre());
     changeSceneRect();
-    const QRect view = mapView->viewport()->rect();
+    const QRect view = mapView->mapFromScene(mapView->sceneRect()).boundingRect().intersected(mapView->viewport()->rect()).adjusted(0, 0, -1, -1);
     const QPoint mapped = mapView->mapFromScene(lookPoint);
     const QPoint onScreen(qBound(view.left(), mapped.x(), view.right()), qBound(view.top(), mapped.y(), view.bottom()));
     if ((onScreen - cursorAt).manhattanLength() > 1)
@@ -396,12 +397,16 @@ void MapWidget::heroAttacked(Hero *attacker, QPointF origin)
 
 void MapWidget::changeSceneRect()
 {
-    // centred on the player, but never past the map's edge; sized to the viewport (what is actually shown),
-    // measured each time, so it stays right if the window size changes
-    const QSize screen = mapView->viewport()->size();
+    // centred on the player, but never past the map's edge; the fixed game view, zoomed to the window
+    const QSize screen = viewSize();
     const QPointF centre = player->viewCentre();      // the hero, or where its scope looks
-    const qreal x = qBound<qreal>(0, centre.x() - screen.width() / 2.0, MAP_SIZE_X_FULL - screen.width());
-    const qreal y = qBound<qreal>(0, centre.y() - screen.height() / 2.0, MAP_SIZE_Y_FULL - screen.height());
+    qreal x = qBound<qreal>(0, centre.x() - screen.width() / 2.0, MAP_SIZE_X_FULL - screen.width());
+    qreal y = qBound<qreal>(0, centre.y() - screen.height() / 2.0, MAP_SIZE_Y_FULL - screen.height());
+    // on whole screen pixels: at an uneven zoom a camera between them is rounded differently at every step, and
+    // the hero it follows jitters by a pixel as it walks
+    const qreal zoom = mapView->zoom();
+    x = qRound(x * zoom) / zoom;
+    y = qRound(y * zoom) / zoom;
     mapView->setSceneRect(x, y, screen.width(), screen.height());
 }
 

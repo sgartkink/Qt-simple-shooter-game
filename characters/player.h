@@ -22,13 +22,14 @@ private:
 
     QPoint savedMousePoint;
     QPointF mappedPoint;
-    int sneakTick = 0;
 
     void changePosAndUpdateLine(int x_, int y_);
     void checkCorners(int addToX_corner1, int addToY_corner1, int addToX_corner2, int addToY_corner2, int x_, int y_);
     void newMove(int x_, int y_);
 
     virtual void death();
+    // waiting to come back: a filled grey square, so the player sees where it will appear
+    void showAsDead(bool dead) override;
 };
 
 #endif // PLAYER_H

@@ -189,11 +189,11 @@ void TestSniper::shiftMovesTheScreenNotTheHero()
     key(&mw, Qt::Key_Shift);
     const QPointF start = mw.getLookPoint();              // under the cursor, in the middle of the screen
     QVERIFY(near(start, hero));
-    QVERIFY(pan(mw, QPointF(10, -5), 20) <= 11.2);        // follows the mouse step by step
+    QVERIFY(pan(mw, QPointF(10, -5), 15) <= 11.2);        // follows the mouse step by step (the screen's centre can go to x 900)
     QCOMPARE(player->centre(), hero);                     // the hero stays
-    QCOMPARE(mw.getLookPoint(), start + QPointF(200, -100));
-    QVERIFY(near(world.view()->sceneRect().center(), cameraBefore + QPointF(200, -100)));
-    QVERIFY(qAbs(player->lineAngle() - QLineF(hero, start + QPointF(200, -100)).angle()) < 0.5);   // aims there
+    QCOMPARE(mw.getLookPoint(), start + QPointF(150, -75));
+    QVERIFY(near(world.view()->sceneRect().center(), cameraBefore + QPointF(150, -75)));
+    QVERIFY(qAbs(player->lineAngle() - QLineF(hero, start + QPointF(150, -75)).angle()) < 0.5);   // aims there
     const QPointF camera = world.view()->sceneRect().center();
     key(&mw, Qt::Key_Shift, QEvent::KeyRelease);
     QCOMPARE(world.view()->sceneRect().center(), camera); // stays where it was moved

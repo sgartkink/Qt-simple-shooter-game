@@ -7,6 +7,7 @@
 #include "world/map.h"
 #include "world/mapview.h"
 #include "world/fieldofview.h"
+#include "core/global_consts.h"
 
 // buildings at grid (40,28) and (40,32) form a wall at x 400..440, y 280..360
 class TestFieldOfView : public QObject
@@ -27,6 +28,16 @@ private slots:
 private:
     static bool visible(const QVector<VisiblePiece> & pieces, QPointF point);
 };
+
+// the view sized so its viewport is `viewport` pixels; the game view (1000×580) at that size is zoom 1
+static void sizeViewport(MapView & view, QSize viewport)
+{
+    view.resize(viewport + (view.size() - view.viewport()->size()));
+    view.show();
+    QCoreApplication::processEvents();
+    view.resize(viewport + (view.size() - view.viewport()->size()));
+    QCoreApplication::processEvents();
+}
 
 bool TestFieldOfView::visible(const QVector<VisiblePiece> &pieces, QPointF point)
 {
@@ -147,11 +158,10 @@ void TestFieldOfView::fadeIsLinearOnBothSides()
     Map map(&scene);
     FieldOfView fov(&scene);
     MapView view(&scene);
-    view.resize(1024, 680);
-    view.show();
-    QCoreApplication::processEvents();
+    sizeViewport(view, QSize(GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT));
+    QCOMPARE(view.zoom(), 1.0);
     const QPointF eye(700, 700);                     // open ground
-    view.setSceneRect(eye.x() - 511, eye.y() - 339, view.viewport()->width(), view.viewport()->height());
+    view.setSceneRect(eye.x() - GAME_VIEW_WIDTH / 2, eye.y() - GAME_VIEW_HEIGHT / 2, GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT);
 
     for (qreal aim : {0.0, 5.0, 135.0, 270.0})
     {
@@ -173,44 +183,45 @@ void TestFieldOfView::fadeIsLinearOnBothSides()
 
 void TestFieldOfView::cachedDarknessMatchesAFreshDraw()
 {
-    // MapView caches the darkness; partial repaints and camera moves must not leave stale or missing darkness
-    QGraphicsScene scene;
-    Map map(&scene);
-    FieldOfView fov(&scene);
-    MapView view(&scene);
-    view.resize(1024, 680);
-    view.show();
-    QCoreApplication::processEvents();
-    const QRectF camera(700 - 511, 700 - 339, view.viewport()->width(), view.viewport()->height());
-    view.setSceneRect(camera);
-    view.setVisibleArea(fov.visibleArea(QPointF(700, 700), 30));
-    view.viewport()->repaint();
-    const QImage reference = view.viewport()->grab().toImage();
-
-    QGraphicsRectItem * mover = scene.addRect(0, 0, 6, 6);
-    for (int i = 0; i < 200; i++)
+    // MapView caches the darkness; partial repaints and camera moves must not leave stale or missing darkness,
+    // at zoom 1 and at an uneven zoom (a window of another size)
+    for (QSize viewport : {QSize(GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT), QSize(1337, 813)})
     {
-        mover->setPos(500 + i * 3, 600 + (i % 17) * 7);
+        QGraphicsScene scene;
+        Map map(&scene);
+        FieldOfView fov(&scene);
+        MapView view(&scene);
+        sizeViewport(view, viewport);
+        const QRectF camera(700 - GAME_VIEW_WIDTH / 2, 700 - GAME_VIEW_HEIGHT / 2, GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT);
+        view.setSceneRect(camera);
+        view.setVisibleArea(fov.visibleArea(QPointF(700, 700), 30));
+        view.viewport()->repaint();
+        const QImage reference = view.viewport()->grab().toImage();
+
+        QGraphicsRectItem * mover = scene.addRect(0, 0, 6, 6);
+        for (int i = 0; i < 200; i++)
+        {
+            mover->setPos(500 + i * 3, 600 + (i % 17) * 7);
+            QCoreApplication::processEvents();
+        }
+        delete mover;
         QCoreApplication::processEvents();
+        QVERIFY2(view.viewport()->grab().toImage() == reference, qPrintable(QString("after a mover, zoom %1").arg(view.zoom())));
+
+        view.setSceneRect(camera.translated(37, -21));
+        QCoreApplication::processEvents();
+        view.viewport()->repaint();
+        view.setSceneRect(camera);
+        QCoreApplication::processEvents();
+        QVERIFY2(view.viewport()->grab().toImage() == reference, qPrintable(QString("after a camera move, zoom %1").arg(view.zoom())));
+
+        MapView fresh(&scene);
+        sizeViewport(fresh, viewport);
+        fresh.setSceneRect(camera);
+        fresh.setVisibleArea(fov.visibleArea(QPointF(700, 700), 30));
+        QCoreApplication::processEvents();
+        QVERIFY2(fresh.viewport()->grab().toImage() == reference, qPrintable(QString("fresh, zoom %1").arg(view.zoom())));
     }
-    delete mover;
-    QCoreApplication::processEvents();
-    QVERIFY(view.viewport()->grab().toImage() == reference);
-
-    view.setSceneRect(camera.translated(37, -21));
-    QCoreApplication::processEvents();
-    view.viewport()->repaint();
-    view.setSceneRect(camera);
-    QCoreApplication::processEvents();
-    QVERIFY(view.viewport()->grab().toImage() == reference);
-
-    MapView fresh(&scene);
-    fresh.resize(1024, 680);
-    fresh.show();
-    fresh.setSceneRect(camera);
-    fresh.setVisibleArea(fov.visibleArea(QPointF(700, 700), 30));
-    QCoreApplication::processEvents();
-    QVERIFY(fresh.viewport()->grab().toImage() == reference);
 }
 
 int runTestFieldOfView(int argc, char *argv[])

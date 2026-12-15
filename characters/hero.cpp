@@ -58,9 +58,14 @@ void Hero::announceAttack(QPointF origin)
     mapWidget->heroAttacked(this, origin);
 }
 
+void Hero::showAsDead(bool dead)
+{
+    changeColor(dead ? Qt::white : heroColor);
+}
+
 void Hero::start()
 {
-    changeColor(heroColor);
+    showAsDead(false);
     moveTimer.start(TIME_MOVE);
     alive = true;
 }
@@ -102,7 +107,7 @@ void Hero::resetHero()
     resetGuns();
     heroStats.increaseDeath();
     randNewPos();
-    changeColor(Qt::white);
+    showAsDead(true);
     setScope(false);
     emit (died());
 

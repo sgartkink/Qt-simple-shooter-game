@@ -53,8 +53,12 @@ struct World
         mapWidget.setLeaderboard(&leaderboard);
         mapWidget.setMessageAtTopOfScreen(&message);
         mapWidget.setPowerGrenadeThrowing(new PowerGrenadeThrowing);   // MapWidget deletes it
-        mapWidget.resize(1024, 580);
+        mapWidget.resize(GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT);
         mapWidget.show();
+        QCoreApplication::processEvents();
+        // exactly the game view inside, whatever the margins around it: zoom 1
+        MapView * v = view();
+        mapWidget.resize(mapWidget.size() + QSize(GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT) - v->viewport()->size());
         QCoreApplication::processEvents();
         leaderboard.addNewHero(player()->getHeroStats());
     }

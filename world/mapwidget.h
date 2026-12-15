@@ -66,7 +66,7 @@ public:
     Map * getMap() { return map; }
     MapView * getMapView() { return mapView; }
     const FieldOfView & getFieldOfView() const { return fieldOfView; }
-    QSize viewSize() const { return mapView->viewport()->size(); }
+    QSize viewSize() const { return QSize(GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT); }   // what the player (and the bot) sees
 
     QPoint randNewFreePos();            // two free cells side by side, outside the houses (for heroes)
     QPoint randNewChestPos();           // two free cells side by side, maybe indoors, never in a doorway

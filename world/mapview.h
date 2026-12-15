@@ -37,7 +37,11 @@ public:
     const ShotMarker & getShotMarker() const { return shotMarker; }
     bool isShotMarkerShown() const { return markedHero && shotMarker.isActiveAt(msSinceShot()); }
 
+    // how much the view is zoomed: the window's game area over the fixed GAME_VIEW size
+    qreal zoom() const { return transform().m11(); }
+
 protected:
+    void resizeEvent(QResizeEvent * event) override;
     void drawForeground(QPainter * painter, const QRectF & rect) override;
 
 private:
@@ -46,6 +50,7 @@ private:
     QImage fogCache;              // darkness for the whole screen, rebuilt only when the view or the camera changes
     QRect fogCacheArea;
     bool fogDirty = true;
+    qreal fogCacheZoom = 1;
 
     ShotMarker shotMarker;
     const QGraphicsItem * markedHero = nullptr;

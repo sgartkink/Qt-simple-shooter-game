@@ -37,6 +37,15 @@ PlayerBarWidget::PlayerBarWidget(QWidget *parent, Qt::WindowFlags f)
     font.setPointSize(font.pointSize() * 2);
     font.setBold(true);
     timeLeft.setFont(font);
+    timeLeftPulse->setDuration(PULSE_MS);
+    timeLeftPulse->setStartValue(QColor(140, 0, 0));
+    timeLeftPulse->setKeyValueAt(0.5, QColor(255, 40, 40));
+    timeLeftPulse->setEndValue(QColor(140, 0, 0));
+    timeLeftPulse->setLoopCount(-1);
+    connect(timeLeftPulse, &QVariantAnimation::valueChanged, this, [this](const QVariant & value)
+    {
+        setTimeLeftColour(value.value<QColor>());
+    });
 
     reloadingBar->setMinimum(0);
     reloadingBar->setMaximum(100);
@@ -87,6 +96,26 @@ void PlayerBarWidget::updateAmmoNoReloading(int ammoLoaded, int ammoOwned)
 void PlayerBarWidget::updateTimeLeft(int seconds)
 {
     timeLeft.setText(QString("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, QChar('0')));
+
+    // the last seconds pulse red; time's up stays red; otherwise the usual colour
+    if (seconds > 0 && seconds < PULSE_BELOW_SECONDS)
+    {
+        if (timeLeftPulse->state() != QAbstractAnimation::Running)
+        {
+            timeLeftPulse->start();
+            GameClock::track(timeLeftPulse);
+        }
+        return;
+    }
+    timeLeftPulse->stop();
+    setTimeLeftColour(seconds == 0 ? QColor(220, 0, 0) : palette().color(QPalette::WindowText));
+}
+
+void PlayerBarWidget::setTimeLeftColour(const QColor &colour)
+{
+    QPalette p = timeLeft.palette();
+    p.setColor(QPalette::WindowText, colour);
+    timeLeft.setPalette(p);
 }
 
 void PlayerBarWidget::updateAmmoReloading(int ammoLoaded, int ammoOwned)

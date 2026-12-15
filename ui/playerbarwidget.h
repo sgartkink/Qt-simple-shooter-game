@@ -8,6 +8,7 @@
 #include <QPropertyAnimation>
 #include <QTimer>
 #include <QLabel>
+#include <QVariantAnimation>
 
 class PlayerBarWidget : public QWidget
 {
@@ -27,6 +28,11 @@ public slots:
 
 public:
     QString getTimeLeftText() const { return timeLeft.text(); }
+    bool isTimeLeftPulsing() const { return timeLeftPulse->state() == QAbstractAnimation::Running; }
+    QColor getTimeLeftColour() const { return timeLeft.palette().color(QPalette::WindowText); }
+
+    static constexpr int PULSE_BELOW_SECONDS = 10;      // the time left pulses red under this
+    static constexpr int PULSE_MS = 500;                // one pulse
 
 private:
     QProgressBar * reloadingBar = new QProgressBar();
@@ -47,6 +53,9 @@ private:
     QLabel textArmor;
     QLabel textTimeLeft;
     QLabel timeLeft;
+    // dark red to bright red and back, over and over (on game time: it stops while paused)
+    QVariantAnimation * timeLeftPulse = new QVariantAnimation(this);
+    void setTimeLeftColour(const QColor & colour);
 
     void reloadingAnimation();
 };

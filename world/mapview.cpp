@@ -3,11 +3,20 @@
 
 #include <QImage>
 #include <QPainter>
+#include <QPainterPath>
+#include <QResizeEvent>
+
+#include "core/global_consts.h"
+
+#include <QtMath>
 
 MapView::MapView(QGraphicsScene *scene, QWidget *parent)
     : QGraphicsView(scene, parent)
 {
-    setSceneRect(0,0,1024,680);
+    setSceneRect(0, 0, GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT);
+    setBackgroundBrush(Qt::white);
+    // at an uneven zoom things sit between screen pixels: smoothed, they move evenly instead of jumping a pixel
+    setRenderHint(QPainter::Antialiasing);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setMouseTracking(true);
@@ -37,6 +46,16 @@ MapView::~MapView()
     delete shakeScreen;
 }
 
+void MapView::resizeEvent(QResizeEvent *event)
+{
+    QGraphicsView::resizeEvent(event);
+    // the same part of the map at any size: zoomed to fit, keeping its shape (the rest is black, see drawForeground)
+    const qreal fit = qMin(viewport()->width() / qreal(GAME_VIEW_WIDTH), viewport()->height() / qreal(GAME_VIEW_HEIGHT));
+    if (fit > 0)
+        setTransform(QTransform::fromScale(fit, fit));
+    fogDirty = true;
+}
+
 void MapView::startShakeScreen()
 {
     shakeScreen->start();
@@ -55,7 +74,7 @@ void MapView::drawForeground(QPainter *painter, const QRectF &rect)
     // so the darkness is built once for the whole screen and only the exposed part is copied
     // (with a small margin, so rounding never leaves an exposed strip outside the cache)
     const QRect screen = mapToScene(viewport()->rect()).boundingRect().toAlignedRect().adjusted(-2, -2, 2, 2);
-    if (fogDirty || fogCacheArea != screen)
+    if (fogDirty || fogCacheArea != screen || !qFuzzyCompare(fogCacheZoom, zoom()))
         rebuildFog(screen);
 
     const qreal ratio = fogCache.devicePixelRatio();
@@ -65,9 +84,19 @@ void MapView::drawForeground(QPainter *painter, const QRectF &rect)
     if (markedHero)
         shotMarker.paint(painter, markedHeroCentre(), msSinceShot());
     if (!heardSounds.getRipples().isEmpty())
-        heardSounds.paint(painter, mapToScene(viewport()->rect()).boundingRect(), GameClock::now());
+        heardSounds.paint(painter, sceneRect(), GameClock::now());
     if (feedbackTimer.isActive())
-        hitFeedback.paint(painter, mapToScene(viewport()->rect()).boundingRect(), GameClock::now());
+        hitFeedback.paint(painter, sceneRect(), GameClock::now());
+
+    // the bars beside the game area (a window of another shape than it) stay black: the view cone reaches far past
+    // the area and would show the map there
+    if (!sceneRect().contains(rect))
+    {
+        QPainterPath outside, area;
+        outside.addRect(rect);
+        area.addRect(sceneRect());
+        painter->fillPath(outside.subtracted(area), Qt::black);
+    }
 }
 
 void MapView::showHurt(int damage)
@@ -93,7 +122,7 @@ void MapView::showSound(QPointF at, Sounds::Kind kind, qreal loudness)
 
 void MapView::showShot(const QGraphicsItem *hero, QPointF origin)
 {
-    if (!shotMarker.mark(hero->sceneBoundingRect().center(), origin, mapToScene(viewport()->rect()).boundingRect()))
+    if (!shotMarker.mark(hero->sceneBoundingRect().center(), origin, sceneRect()))
         return;     // too far away to mark; a marker still fading from an earlier shot carries on
     markedHero = hero;
     shotAt = GameClock::now();
@@ -125,7 +154,9 @@ void MapView::updateShotMarker()
 void MapView::rebuildFog(const QRect &area)
 {
     // darkness over the area, with every visible piece erased from it as strongly as its brush says
-    const qreal ratio = devicePixelRatioF();
+    // at the zoomed resolution, so it stays sharp in a big window
+    const qreal ratio = devicePixelRatioF() * zoom();
+    fogCacheZoom = zoom();
     fogCache = QImage(area.size() * ratio, QImage::Format_ARGB32_Premultiplied);
     fogCache.setDevicePixelRatio(ratio);
     fogCache.fill(Qt::black);

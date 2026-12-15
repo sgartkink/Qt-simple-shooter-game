@@ -78,8 +78,8 @@ void TestBot::noticesLikeThePlayer()
     QVERIFY(!notices(bot, player, at, 0, from(eye, -26, 150)));
     QVERIFY(notices(bot, player, at, 0, from(eye, 180, 20)));         // near circle
     QVERIFY(!notices(bot, player, at, 0, from(eye, 180, 40)));
-    QVERIFY(notices(bot, player, at, 0, eye + QPointF(480, 0)));      // within the screen sideways
-    QVERIFY(!notices(bot, player, at, 0, eye + QPointF(560, 0)));     // past its edge
+    QVERIFY(notices(bot, player, at, 0, eye + QPointF(560, 0)));      // within the screen sideways (600 px)
+    QVERIFY(!notices(bot, player, at, 0, eye + QPointF(640, 0)));     // past its edge
     QVERIFY(notices(bot, player, at, 90, eye + QPointF(0, -250)));    // within the screen upwards
     QVERIFY(!notices(bot, player, at, 90, eye + QPointF(0, -320)));
     QVERIFY(notices(bot, player, QPointF(345, 295), 0, QPointF(385, 300)));     // before the wall

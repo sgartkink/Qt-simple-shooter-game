@@ -1,5 +1,7 @@
 #include <QtTest>
 #include <QComboBox>
+#include <QCheckBox>
+#include <QScreen>
 #include <QKeyEvent>
 #include <QPointer>
 #include <QVariantAnimation>
@@ -24,7 +26,12 @@ private slots:
     void roundResult();
     void roundEndsWhenTimeIsUp();
     void roundDoesNotEndEarlyWhenItsTimerFiresEarly();
+    void theLastSecondsPulseRed();
     void roundLengthComesFromTheOptions();
+    void eachWindowSizeIsFilledByTheGame();
+    void maximizedByDefaultAndRemembered();
+    void anyOtherShapeZoomsToFit();
+    void fullscreenWithF11OrTheOptions();
 
 private:
     static void key(QWidget * widget, int key, QEvent::Type type = QEvent::KeyPress);
@@ -297,6 +304,42 @@ void TestFlow::roundDoesNotEndEarlyWhenItsTimerFiresEarly()
     QCOMPARE(game->getPlayerBarWidget()->getTimeLeftText(), QString("0:00"));
 }
 
+void TestFlow::theLastSecondsPulseRed()
+{
+    PlayerBarWidget bar;
+    bar.show();
+    const QColor usual = bar.getTimeLeftColour();
+    bar.updateTimeLeft(12);
+    QVERIFY(!bar.isTimeLeftPulsing());
+    QCOMPARE(bar.getTimeLeftColour(), usual);
+    bar.updateTimeLeft(9);                                // under 10 s
+    QVERIFY(bar.isTimeLeftPulsing());
+    QSet<QRgb> seen;
+    for (int i = 0; i < 8; i++)
+    {
+        runFor(PlayerBarWidget::PULSE_MS / 8);
+        const QColor c = bar.getTimeLeftColour();
+        QVERIFY2(c.red() > 100 && c.green() < 60 && c.blue() < 60, qPrintable(c.name()));   // red, all along
+        seen.insert(c.rgb());
+    }
+    QVERIFY(seen.size() >= 4);                            // and changing: pulsing
+    bar.updateTimeLeft(8);                                // keeps going, not restarting each second
+    QVERIFY(bar.isTimeLeftPulsing());
+
+    GameClock::setPaused(true);                           // frozen with the game
+    runFor(50);
+    const QColor atPause = bar.getTimeLeftColour();
+    runFor(PlayerBarWidget::PULSE_MS);
+    QCOMPARE(bar.getTimeLeftColour(), atPause);
+    GameClock::reset();
+
+    bar.updateTimeLeft(0);                                // time's up: steady red
+    QVERIFY(!bar.isTimeLeftPulsing());
+    QCOMPARE(bar.getTimeLeftColour(), QColor(220, 0, 0));
+    bar.updateTimeLeft(180);                              // a new round: back to normal
+    QCOMPARE(bar.getTimeLeftColour(), usual);
+}
+
 void TestFlow::roundLengthComesFromTheOptions()
 {
     MainWindow window;
@@ -318,6 +361,112 @@ void TestFlow::roundLengthComesFromTheOptions()
     Settings::setRoundMinutes(7);                         // not a choice: ignored
     QCOMPARE(Settings::roundMinutes(), 1);
     Settings::setRoundMinutes(Settings::DEFAULT_ROUND_MINUTES);
+}
+
+void TestFlow::eachWindowSizeIsFilledByTheGame()
+{
+    for (QSize size : Settings::WINDOW_SIZE_CHOICES)
+    {
+        Settings::setWindowSize(size);
+        MainWindow window;
+        window.show();
+        window.startProgram();
+        runFor(100);
+        MapView * view = window.findChild<MapView *>();
+        const QString at = QString("%1x%2").arg(size.width()).arg(size.height());
+        QCOMPARE(window.size(), size);
+        QCOMPARE(view->sceneRect().size(), QSizeF(GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT));
+        // the game fills the view one way and nearly all of it the other: bars of a few per cent at most
+        const QRect area = view->mapFromScene(view->sceneRect()).boundingRect();
+        const QSize viewport = view->viewport()->size();
+        const bool fillsHeight = qAbs(area.height() - viewport.height()) <= 2 && area.width() >= 0.9 * viewport.width();
+        const bool fillsWidth = qAbs(area.width() - viewport.width()) <= 2 && area.height() >= 0.9 * viewport.height();
+        QVERIFY2(fillsHeight || fillsWidth, qPrintable(at + QString(": %1x%2 in %3x%4").arg(area.width()).arg(area.height())
+                                                       .arg(viewport.width()).arg(viewport.height())));
+        // and it can't be resized by hand
+        QCOMPARE(window.minimumSize(), window.maximumSize());
+        window.resize(size + QSize(300, 200));
+        QCoreApplication::processEvents();
+        QCOMPARE(window.size(), size);
+    }
+    Settings::setWindowSize(QSize());
+}
+
+void TestFlow::maximizedByDefaultAndRemembered()
+{
+    {
+        MainWindow window;
+        window.show();
+        QTRY_VERIFY(window.isMaximized());                // the default
+        QComboBox * sizes = window.findChildren<QComboBox *>().last();
+        QCOMPARE(sizes->itemText(0), QString("Maximized"));
+        QVERIFY(sizes->currentData().toSize().isEmpty());
+        // then exactly the sizes that fit this screen (none on Qt 5's 800x600 test screen)
+        const QVector<QSize> fitting = window.sizesThatFit(window.screen()->availableGeometry().size());
+        QCOMPARE(sizes->count(), 1 + fitting.size());
+        for (int i = 0; i < fitting.size(); i++)
+            QCOMPARE(sizes->itemData(1 + i).toSize(), fitting[i]);
+        window.setWindowSize(QSize(1366, 768));           // what choosing it does
+        QVERIFY(!window.isMaximized());
+        QCOMPARE(window.size(), QSize(1366, 768));
+    }
+    {
+        MainWindow again;                                 // remembered
+        QCOMPARE(again.size(), QSize(1366, 768));
+        again.setWindowSize(QSize());
+        again.show();
+        QTRY_VERIFY(again.isMaximized());
+    }
+    // only what fits the screen's free area (this one: 1920x1080 with a 50 px taskbar)
+    const QVector<QSize> fit = MainWindow().sizesThatFit(QSize(1920, 1030));
+    QCOMPARE(fit, (QVector<QSize> {QSize(1280, 720), QSize(1366, 768), QSize(1600, 900)}));
+    QCOMPARE(MainWindow().sizesThatFit(QSize(2560, 1400)).size(), 4);
+    Settings::setWindowSize(QSize(1000, 700));            // not a choice: ignored
+    QVERIFY(Settings::windowSize().isEmpty());
+}
+
+void TestFlow::anyOtherShapeZoomsToFit()
+{
+    // maximized or fullscreen windows are whatever the screen is: the game zooms to fit, keeping its shape
+    World world;
+    MapView * view = world.view();
+    const QSize chrome = world.mapWidget.size() - view->viewport()->size();
+    const QPair<QSize, qreal> cases[] = { {QSize(1920, 870), 1.5}, {QSize(1280, 590), 590.0 / 580}, {QSize(2400, 1160), 2.0},
+                                          {QSize(900, 580), 0.75} };
+    for (const auto & c : cases)
+    {
+        world.mapWidget.resize(c.first + chrome);
+        QCoreApplication::processEvents();
+        QVERIFY2(qAbs(view->zoom() - c.second) < 0.001, qPrintable(QString("%1x%2: zoom %3").arg(c.first.width()).arg(c.first.height()).arg(view->zoom())));
+    }
+}
+
+void TestFlow::fullscreenWithF11OrTheOptions()
+{
+    Settings::setWindowSize(QSize(1280, 720));
+    {
+        MainWindow window;
+        window.show();
+        window.activateWindow();                          // shortcuts fire in the active window
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        QCheckBox * box = window.findChild<QCheckBox *>();
+        QVERIFY(box && !box->isChecked());
+        QTest::keyClick(&window, Qt::Key_F11);
+        QVERIFY(window.isFullScreen());
+        QVERIFY(box->isChecked());                        // the Options checkbox follows
+        QVERIFY(Settings::fullscreen());
+        box->setChecked(false);                           // and works itself
+        QVERIFY(!window.isFullScreen());
+        QVERIFY(!Settings::fullscreen());
+        QCOMPARE(window.size(), QSize(1280, 720));       // back to the chosen size
+        box->setChecked(true);
+    }
+    MainWindow again;                                     // remembered
+    again.show();
+    QTRY_VERIFY(again.isFullScreen());                    // (the window system settles it after showing)
+    again.setFullscreen(false);
+    QVERIFY(!Settings::fullscreen());
+    Settings::setWindowSize(QSize());
 }
 
 int runTestFlow(int argc, char *argv[])

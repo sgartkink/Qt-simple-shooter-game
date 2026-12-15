@@ -46,6 +46,10 @@ private:
     RoundOverWidget * roundOverWidget = nullptr;
 
     void showRoundOver();
+    void layOutOverlays();
+
+protected:
+    void resizeEvent(QResizeEvent * event) override;
 };
 
 #endif // MAINWIDGET_H

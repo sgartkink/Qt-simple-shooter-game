@@ -1,5 +1,7 @@
 #include <QtTest>
 #include <QKeyEvent>
+#include <QSet>
+#include <algorithm>
 
 #include "tests/helpers.h"
 #include "ui/mainwindow.h"
@@ -15,6 +17,7 @@ private slots:
     void wallsBlockThePlayer();
     void wallsStillBlockUnderExplosions();
     void playerStaysInsideTheMap();
+    void theHeroStaysStillOnTheScreenWhileWalking();
     void cameraFollowsThePlayerButStaysInsideTheMap();
     void heroesOffTheLeaderboardStillCountKillsAndDeaths();
     void chestPickupIsCentredOnThePlayer();
@@ -131,6 +134,56 @@ void TestGame::heroesOffTheLeaderboardStillCountKillsAndDeaths()
     QCOMPARE(bot->getHeroStats()->getDeaths(), 1u);
     world.player()->attackItem(1000, bot);
     QCOMPARE(bot->getHeroStats()->getKills(), 1u);
+}
+
+void TestGame::theHeroStaysStillOnTheScreenWhileWalking()
+{
+    // the camera follows the hero, so it should stay put on the screen while it walks. At an uneven zoom it sits
+    // between screen pixels: drawn sharp, its width flickered by up to a quarter and it seemed to shake; smoothed,
+    // what is drawn of it hardly changes and its centre drifts less than a pixel
+    for (QSize viewport : {QSize(1200, 580), QSize(1280, 590), QSize(1366, 638), QSize(1600, 770), QSize(1920, 870)})
+    {
+        World world;
+        MapView * view = world.view();
+        world.mapWidget.resize(world.mapWidget.size() - view->viewport()->size() + viewport);
+        QCoreApplication::processEvents();
+        Player * player = world.player();
+        player->start();
+        player->setPos(700, 700);
+        emit player->posChanged();
+        player->updateLineHeroMouse(view->mapFromScene(QPointF(705, 500)));   // facing up
+        QCoreApplication::processEvents();
+        QVector<QPointF> centres;
+        QVector<double> amounts;
+        player->setDirectionRight(true);
+        for (int i = 0; i < 30; i++)
+        {
+            runFor(20);
+            const QImage image = view->viewport()->grab().toImage();
+            const QPoint middle = view->mapFromScene(player->centre());
+            double sx = 0, sy = 0, amount = 0;
+            for (int x = middle.x() - 25; x <= middle.x() + 25; x++)
+                for (int y = middle.y() - 25; y <= middle.y() + 25; y++)
+                {
+                    const QColor c(image.pixel(x, y));
+                    const double blue = qMax(0, c.blue() - qMax(c.red(), c.green()));   // the blue hero on white
+                    sx += blue * (x - middle.x());
+                    sy += blue * (y - middle.y());
+                    amount += blue;
+                }
+            centres << QPointF(sx / amount, sy / amount);
+            amounts << amount;
+        }
+        player->setDirectionRight(false);
+        const QString at = QString("zoom %1").arg(view->zoom());
+        const auto [least, most] = std::minmax_element(amounts.begin(), amounts.end());
+        QVERIFY2((*most - *least) / *most < 0.05, qPrintable(at + QString(": what is drawn varies %1%").arg(100 * (*most - *least) / *most)));
+        QPointF mean;
+        for (QPointF c : centres)
+            mean += c / centres.size();
+        for (QPointF c : centres)
+            QVERIFY2(QLineF(c, mean).length() < 1, qPrintable(at + QString(": the centre drifts %1 px").arg(QLineF(c, mean).length())));
+    }
 }
 
 void TestGame::chestPickupIsCentredOnThePlayer()

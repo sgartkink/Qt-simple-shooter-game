@@ -25,6 +25,12 @@ public slots:
     void backToMenu();
     void leaveGame();     // from the game: frozen as it is, or ended if its round is over
     void stopProgram();
+    void setFullscreen(bool on);            // also F11 and the Options checkbox; remembered
+    void setWindowSize(QSize size);         // empty: maximized; or one of the common sizes, fixed; remembered
+
+public:
+    // the size choices that fit into `available` (a screen's free area) with the window's frame
+    QVector<QSize> sizesThatFit(QSize available) const;
 
 private:
     QStackedWidget * stackedWidget = new QStackedWidget(this);
@@ -32,6 +38,9 @@ private:
     MainWidget * mainWidget = nullptr;     // the game being played; a new one for every game
 
     void endGame();
+    void applyWindowSize();
+    void offerWindowSizes();
+
     void showMenu();
     OptionsWidget * optionsWidget = new OptionsWidget(this);
 };

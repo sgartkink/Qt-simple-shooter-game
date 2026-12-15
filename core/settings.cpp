@@ -23,3 +23,30 @@ void Settings::setRoundMinutes(int minutes)
     QSettings store(QSettings::IniFormat, QSettings::UserScope, ORGANIZATION, APPLICATION);
     store.setValue(ROUND_MINUTES_KEY, minutes);
 }
+
+bool Settings::fullscreen()
+{
+    QSettings store(QSettings::IniFormat, QSettings::UserScope, ORGANIZATION, APPLICATION);
+    return store.value("window/fullscreen", false).toBool();
+}
+
+void Settings::setFullscreen(bool on)
+{
+    QSettings store(QSettings::IniFormat, QSettings::UserScope, ORGANIZATION, APPLICATION);
+    store.setValue("window/fullscreen", on);
+}
+
+QSize Settings::windowSize()
+{
+    QSettings store(QSettings::IniFormat, QSettings::UserScope, ORGANIZATION, APPLICATION);
+    const QSize size = store.value("window/size", QSize()).toSize();
+    return WINDOW_SIZE_CHOICES.contains(size) ? size : QSize();
+}
+
+void Settings::setWindowSize(QSize size)
+{
+    if (!size.isEmpty() && !WINDOW_SIZE_CHOICES.contains(size))
+        return;
+    QSettings store(QSettings::IniFormat, QSettings::UserScope, ORGANIZATION, APPLICATION);
+    store.setValue("window/size", size);
+}

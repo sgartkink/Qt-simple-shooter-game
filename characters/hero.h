@@ -119,6 +119,9 @@ protected:
     void resetHero();
     void randNewPos();
     virtual void death() = 0;
+    // how it is drawn while waiting to come back (dead) or alive: white while dead (unseen on the ground) unless a
+    // hero shows itself otherwise
+    virtual void showAsDead(bool dead);
     void resetGuns();
     bool isBlockedAt(qreal x_, qreal y_);
 

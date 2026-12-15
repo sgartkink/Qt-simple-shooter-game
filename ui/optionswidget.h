@@ -6,6 +6,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QComboBox>
+#include <QCheckBox>
 #include <QHBoxLayout>
 
 class OptionsWidget : public QWidget
@@ -32,15 +33,25 @@ private:
     QHBoxLayout * roundLayout = new QHBoxLayout();
     QLabel lRoundLength {"Round length:"};
     QComboBox * roundLength = new QComboBox();
+    QCheckBox * fullscreen = new QCheckBox("Fullscreen (F11)");
+    QHBoxLayout * windowSizeLayout = new QHBoxLayout();
+    QLabel lWindowSize {"Window size:"};
+    QComboBox * windowSize = new QComboBox();
     QLabel lRoundLocked {"(a game is in progress: start a new game to change it)"};
 
 public:
     QComboBox * getRoundLengthBox() { return roundLength; }
     // a game is frozen behind the menu: its round length can't change under it
     void setRoundLengthLocked(bool locked);
+    void setFullscreenChecked(bool on);     // without emitting fullscreenToggled
+    // the sizes on offer, as (label, size; empty = maximized), and the current one; without emitting windowSizeChosen
+    void setWindowSizes(const QVector<QPair<QString, QSize>> & sizes, QSize current);
+    QComboBox * getWindowSizeBox() { return windowSize; }
 
 signals:
     void backClicked();
+    void fullscreenToggled(bool on);
+    void windowSizeChosen(QSize size);
 
 private:
 

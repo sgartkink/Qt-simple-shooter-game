@@ -14,6 +14,7 @@ A top-down 2D shooter written in C++17 with Qt Widgets. You fight one AI bot on 
 - **Hit feedback:** the screen's edges flash red when you're hit; a white × marks where your shots land (a big red one for a kill), and the top of the screen says who killed whom.
 - **Chests:** one appears every 30 seconds, sometimes indoors, with ammo, health, armour or grenades inside.
 - **The bot** sees exactly what you would in its place. It fights you (with the sniper rifle's scope when you are far away), hides while reloading, searches the spot where it last saw you (scanning through the scope), throws grenades around corners and dodges the grenades it sees.
+- **Window size:** maximized by default, one of the common sizes (1280×720, 1366×768, 1600×900, 1920×1080) in Options, or fullscreen (F11). The game zooms to fit and always shows the same part of the map, so a big screen gives no advantage.
 - **Rounds, pause and menu:** Esc pauses the game. Going back to the menu keeps the game frozen, so you can continue it later. The round length is set in Options.
 
 ## Controls
@@ -31,6 +32,7 @@ A top-down 2D shooter written in C++17 with Qt Widgets. You fight one AI bot on 
 | Shift (hold, in the scope) | Move the view with the mouse |
 | Ctrl (hold) | Sneak |
 | X (hold) | Leaderboard |
+| F11 | Fullscreen |
 | Esc | Pause |
 
 ## Building

@@ -17,6 +17,7 @@ private slots:
     void aKillGetsABiggerMarkAndAMessage();
     void grenadeHitsAreMarkedToo();
     void killMessages();
+    void youCanSeeWhereYouWillComeBack();
     void theFlashAndTheMarksAreDrawn();
 
 private:
@@ -164,6 +165,32 @@ void TestFeedback::killMessages()
     player->start();
     bot->attackItem(1000, player);
     QCOMPARE(world.message.text(), QString("You killed bot"));
+}
+
+void TestFeedback::youCanSeeWhereYouWillComeBack()
+{
+    // dead, the player was drawn white on the white ground: invisible until it came back
+    World world;
+    Player * player = ready(world);
+    Bot * bot = world.addBot(QPointF(1300, 1300));
+    player->attackItem(1000, bot);
+    QVERIFY(!player->isAlive());
+    auto colour = [](Hero * hero) { return static_cast<QGraphicsRectItem *>(hero)->pen().color(); };
+    QCOMPARE(colour(player), QColor(Qt::darkGray));
+    emit player->posChanged();
+    runFor(100);
+    const QImage image = world.view()->viewport()->grab().toImage();
+    const QRect drawn = world.view()->mapFromScene(player->sceneBoundingRect()).boundingRect();
+    int grey = 0;
+    for (int x = drawn.left(); x <= drawn.right(); x++)
+        for (int y = drawn.top(); y <= drawn.bottom(); y++)
+            if (qGray(image.pixel(x, y)) < 200)
+                grey++;
+    QVERIFY2(grey > 50, qPrintable(QString::number(grey)));     // the whole square, not a faint outline
+    runFor(3200);
+    QVERIFY(player->isAlive());
+    QCOMPARE(colour(player), QColor(Qt::blue));          // back in its colour, not filled
+    QCOMPARE(static_cast<QGraphicsRectItem *>(player)->brush().style(), Qt::NoBrush);
 }
 
 void TestFeedback::theFlashAndTheMarksAreDrawn()

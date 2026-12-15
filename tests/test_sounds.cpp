@@ -17,6 +17,7 @@ private slots:
     void thePlayerHearsWhatItCantSee();
     void wallsMuffleFootsteps();
     void sneakingIsSilentAndSlow();
+    void sneakingMovesEveryTick();
     void theBotGoesToCheckWhatItHeard();
     void shotsAndExplosionsCarryFurther();
     void ripplesFadeAndPauseWithTheGame();
@@ -153,6 +154,22 @@ void TestSounds::sneakingIsSilentAndSlow()
     QVERIFY2(sneaked > 0.3 * walkedNormally && sneaked < 0.7 * walkedNormally,
              qPrintable(QString("sneaked %1 px, walked %2 px").arg(sneaked).arg(walkedNormally)));
     QVERIFY(bot.headingToLastSeen);                       // walking normally it heard the player
+}
+
+void TestSounds::sneakingMovesEveryTick()
+{
+    // half speed as 1 px every tick: moving 2 px every other tick stuttered
+    World world;
+    Player * player = ready(world, QPointF(700, 700), QPointF(900, 705));
+    player->setSneaking(true);
+    player->setDirectionRight(true);
+    for (int i = 0; i < 10; i++)
+    {
+        const qreal before = player->x();
+        static_cast<Hero *>(player)->nextMove();          // one tick (Player's, through Hero, whose friend this is)
+        QCOMPARE(player->x(), before + 1);
+    }
+    player->setDirectionRight(false);
 }
 
 void TestSounds::theBotGoesToCheckWhatItHeard()
