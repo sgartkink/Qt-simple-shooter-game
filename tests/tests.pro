@@ -22,7 +22,8 @@ SOURCES += \
     test_sniper.cpp \
     test_houses.cpp \
     test_sounds.cpp \
-    test_feedback.cpp
+    test_feedback.cpp \
+    test_loop.cpp
 
 HEADERS += \
     helpers.h

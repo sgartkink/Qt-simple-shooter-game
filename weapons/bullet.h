@@ -5,6 +5,7 @@ class Hero;
 #include <QObject>
 #include <QGraphicsRectItem>
 #include "core/gameclock.h"
+#include "core/gameloop.h"
 
 class Bullet : public QObject, public QGraphicsRectItem
 {
@@ -24,7 +25,7 @@ private:
     const int damage;
 
     Hero * owner;
-    GameTimer moveTimer;
+    Ticker moveTicker {GameLoop::Bullets};
 
 private slots:
     void move();

@@ -131,7 +131,7 @@ void TestSounds::sneakingIsSilentAndSlow()
     Player * player = ready(world, QPointF(700, 700), QPointF(900, 705));
     Bot & bot = *world.addBot(QPointF(700, 850));
     bot.start();
-    bot.moveTimer.stop();
+    bot.moveTicker.stop();
     bot.lineHeroMouse.setLine(bot.x(), bot.y(), bot.x(), bot.y() + 100);   // looking away, down
 
     QKeyEvent ctrl(QEvent::KeyPress, Qt::Key_Control, Qt::NoModifier);
@@ -178,7 +178,7 @@ void TestSounds::theBotGoesToCheckWhatItHeard()
     Player * player = ready(world, QPointF(700, 830), QPointF(900, 835));
     Bot & bot = *world.addBot(QPointF(700, 700));
     bot.start();
-    bot.moveTimer.stop();
+    bot.moveTicker.stop();
     bot.destinationPoint = QPoint(700, 400);
     bot.lineHeroMouse.setLine(bot.x(), bot.y(), bot.x(), bot.y() - 100);   // looking up, away from the player
     player->walked(Hero::FOOTSTEP_EVERY);
@@ -195,7 +195,7 @@ void TestSounds::theBotGoesToCheckWhatItHeard()
     ready(other, QPointF(900, 700), QPointF(700, 705));
     Bot & b2 = *other.addBot(QPointF(700, 700));
     b2.start();
-    b2.moveTimer.stop();
+    b2.moveTicker.stop();
     b2.lineHeroMouse.setLine(b2.x(), b2.y(), b2.x() + 100, b2.y());
     b2.nextMove();                                        // sees it
     QVERIFY(b2.seesTarget);

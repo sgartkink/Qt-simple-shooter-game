@@ -9,8 +9,8 @@ Bullet::Bullet(Hero *owner, int damage, double dx, double dy)
 {
     setTransformOriginPoint(2, 1);
     setRotation(-1 * owner->lineAngle());
-    connect(&moveTimer, &GameTimer::timeout, this, &Bullet::move);
-    moveTimer.start(10);
+    connect(&moveTicker, &Ticker::tick, this, &Bullet::move);
+    moveTicker.start();
 }
 
 void Bullet::move()

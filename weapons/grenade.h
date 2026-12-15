@@ -7,6 +7,7 @@
 #include <QObject>
 #include <QSet>
 #include "core/gameclock.h"
+#include "core/gameloop.h"
 
 class MapView;
 #include "world/itemsonscene.h"
@@ -51,7 +52,7 @@ private:
     MapView * mapView = nullptr;
 
     qint64 thrownAt;                // game time
-    GameTimer moveTimer;
+    Ticker moveTicker {GameLoop::Grenades};
     double currentVelocity;
     double dx;
     double dy;

@@ -7,6 +7,7 @@ class MapWidget;
 #include <QtMath>
 #include <QVector>
 #include "core/gameclock.h"
+#include "core/gameloop.h"
 
 #include "weapons/shooting.h"
 #include "core/global_consts.h"
@@ -133,10 +134,10 @@ private:
     const int MAX_HP = 15;
     const int MAX_ARMOR = 15;
     const int MAX_GRENADES = 3;
-    const int TIME_MOVE = 20;
+    static constexpr int TIME_MOVE = 20;     // a step every 2 of the GameLoop's
     const Qt::GlobalColor heroColor;
     bool alive = false;
-    GameTimer moveTimer;
+    Ticker moveTicker {GameLoop::Heroes, TIME_MOVE / GameLoop::TICK_MS};
     void checkIfStillExist(Hero *owner = nullptr);
 
     void changeCurrentGun(Gun &newGun, guns newGunENUM);

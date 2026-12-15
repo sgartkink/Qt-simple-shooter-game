@@ -12,7 +12,7 @@ Hero::Hero(MapWidget *mapWidget, Qt::GlobalColor color, qreal x, qreal y, qreal 
 
     changeColor(Qt::white);
 
-    connect(&moveTimer, &GameTimer::timeout, this, &Hero::nextMove);     // virtual: Player's or Bot's
+    connect(&moveTicker, &Ticker::tick, this, &Hero::nextMove);     // virtual: Player's or Bot's
 }
 
 void Hero::attackItem(int damage, Hero *owner)
@@ -66,7 +66,7 @@ void Hero::showAsDead(bool dead)
 void Hero::start()
 {
     showAsDead(false);
-    moveTimer.start(TIME_MOVE);
+    moveTicker.start();
     alive = true;
 }
 
@@ -102,7 +102,7 @@ void Hero::resetHero()
     armor = 10;
     grenades = 3;
     alive = false;
-    moveTimer.stop();
+    moveTicker.stop();
     stopShooting();
     resetGuns();
     heroStats.increaseDeath();

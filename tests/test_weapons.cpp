@@ -86,7 +86,7 @@ QRectF TestWeapons::fire(World & world, QPointF start, qreal degrees)
     shooter->updateLineHeroMouse(world.view()->mapFromScene(shooterCentre + direction * 100));
 
     QPointer<Bullet> bullet = new Bullet(shooter, 1, 5 * direction.x(), 5 * direction.y());
-    bullet->moveTimer.stop();
+    bullet->moveTicker.stop();
     bullet->setPos(start);
     world.scene()->addItem(bullet);
     for (int i = 0; i < 100; i++)
@@ -261,7 +261,7 @@ void TestWeapons::grenadesBounceOffTheSideTheyHit()
     for (const Hit & hit : hits)
     {
         Grenade * grenade = new Grenade(world.player(), 0);
-        grenade->moveTimer.stop();
+        grenade->moveTicker.stop();
         world.scene()->addItem(grenade);
         grenade->setPos(hit.at);
         grenade->dx = hit.dx;
@@ -279,7 +279,7 @@ void TestWeapons::grenadesBounceOffTheSideTheyHit()
 
     // in the open it just flies on
     Grenade * grenade = new Grenade(world.player(), 0);
-    grenade->moveTimer.stop();
+    grenade->moveTicker.stop();
     world.scene()->addItem(grenade);
     grenade->setPos(700, 700);
     grenade->dx = 0.4;

@@ -173,7 +173,7 @@ void TestHouses::grenadesFlyOverTheWallsAndThroughWindowsAboveTheSill()
     World world;
     auto grenadeAt = [&](QPointF at, double power, qint64 msAgo, qreal dx, qreal dy) {
         Grenade * g = new Grenade(world.player(), power);
-        g->moveTimer.stop();
+        g->moveTicker.stop();
         world.scene()->addItem(g);
         g->setPos(at);
         g->thrownAt = GameClock::now() - msAgo;

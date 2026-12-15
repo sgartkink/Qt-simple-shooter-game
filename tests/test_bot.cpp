@@ -333,7 +333,7 @@ void TestBot::grenadeLandsWhereItWasAimed()
         QPointF landed;
         for (int t = 0; t < 300 && grenade; t++)        // the fuse is 5 s
         {
-            if (grenade->moveTimer.isActive() == false && landed.isNull())
+            if (grenade->moveTicker.isActive() == false && landed.isNull())
                 landed = grenade->pos();
             runFor(20);
         }
@@ -351,7 +351,7 @@ void TestBot::waitsForItsOwnGrenadeAndStepsAwayFromIt()
     Bot & bot = *world.addBot(QPointF(700, 700));
     bot.start();
     Grenade * grenade = new Grenade(&bot, 0);
-    grenade->moveTimer.stop();
+    grenade->moveTicker.stop();
     world.scene()->addItem(grenade);
     bot.ownGrenade = grenade;
 
@@ -394,7 +394,7 @@ void TestBot::dodgesAGrenadeItSees()
     bot.destinationPoint = QPoint(1000, 700);            // walking right, so facing right
     face(bot, 0);
     Grenade * grenade = lyingGrenade(world, bot.centre() + QPointF(45, 0));
-    grenade->moveTimer.stop();
+    grenade->moveTicker.stop();
     for (int i = 0; i < 40; i++)
         bot.nextMove();
     QCOMPARE(bot.seenGrenades.size(), 1);
@@ -415,7 +415,7 @@ void TestBot::ignoresAGrenadeItDoesNotSee()
     bot.destinationPoint = QPoint(1000, 700);
     face(bot, 0);
     Grenade * grenade = lyingGrenade(world, bot.centre() + QPointF(-45, 0));   // behind it, outside the near circle
-    grenade->moveTimer.stop();
+    grenade->moveTicker.stop();
     for (int i = 0; i < 10; i++)
         bot.nextMove();
     QVERIFY(bot.seenGrenades.isEmpty());
@@ -568,7 +568,7 @@ void TestBot::leavesTheScopeToDodgeAGrenade()
     bot.nextMove();
     QVERIFY(bot.isScoped());
     Grenade * grenade = new Grenade(world.player(), 0);
-    grenade->moveTimer.stop();
+    grenade->moveTicker.stop();
     world.scene()->addItem(grenade);
     grenade->setPos(bot.centre() + QPointF(30, 0));      // in front of it, in view
     const QPointF at = bot.pos();

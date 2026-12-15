@@ -9,15 +9,15 @@ Grenade::Grenade(Hero *owner, double addedVelocity, MapView *mapView)
     : QGraphicsRectItem(0, 0, 4, 4), owner(owner), mainScene(owner->getScene()), mapView(mapView)
 {
     setTransformOriginPoint(2,2);
-    thrownAt = GameClock::now();
+    thrownAt = GameLoop::now();
 
     velocity += addedVelocity;
     dx = 5*qCos(qDegreesToRadians(owner->lineAngle()))*velocity/500;
     dy = -5*qSin(qDegreesToRadians(owner->lineAngle()))*velocity/500;
     faceTheWayItFlies();
 
-    connect(&moveTimer, &GameTimer::timeout, this, &Grenade::move);
-    moveTimer.start(10);
+    connect(&moveTicker, &Ticker::tick, this, &Grenade::move);
+    moveTicker.start();
 
     GameClock::singleShot(5000, this, [this](){ explode(); });
 }
@@ -52,7 +52,7 @@ double Grenade::powerFor(qreal distance)
 
 void Grenade::move()
 {
-    double secondsDiff = GameClock::now() - thrownAt;
+    double secondsDiff = GameLoop::now() - thrownAt;      // this step's time, also when catching up
     secondsDiff /= 1000;
     currentVelocity = velocity * qSin(sqrt(3)/2) - 9.81*secondsDiff;
     currentHeight = 10 + currentVelocity * secondsDiff * qSin(sqrt(3)/2)  - 9.81*secondsDiff*secondsDiff/2;
@@ -140,12 +140,12 @@ void Grenade::faceTheWayItFlies()
 
 void Grenade::stopMoving()
 {
-    moveTimer.stop();
+    moveTicker.stop();
 }
 
 void Grenade::explode()
 {
-    moveTimer.stop();
+    moveTicker.stop();
 
     ellipse->setPos(pos());
     mainScene->addItem(ellipse);

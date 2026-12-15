@@ -12,6 +12,7 @@ INCLUDEPATH += $$PWD
 
 SOURCES += \
     $$PWD/core/gameclock.cpp \
+    $$PWD/core/gameloop.cpp \
     $$PWD/core/settings.cpp \
     $$PWD/ui/pausemenu.cpp \
     $$PWD/ui/roundoverwidget.cpp \
@@ -57,6 +58,7 @@ SOURCES += \
 HEADERS += \
     $$PWD/core/global_consts.h \
     $$PWD/core/gameclock.h \
+    $$PWD/core/gameloop.h \
     $$PWD/core/settings.h \
     $$PWD/ui/pausemenu.h \
     $$PWD/ui/roundoverwidget.h \
