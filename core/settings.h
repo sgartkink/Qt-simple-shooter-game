@@ -13,6 +13,12 @@ namespace Settings
     int roundMinutes();                     // one of ROUND_MINUTES_CHOICES
     void setRoundMinutes(int minutes);      // ignored unless it is one of them
 
+    // how good the bot is (Bot::skillFor): reaction time, aim, grenades
+    enum class BotDifficulty { Easy, Normal, Hard };
+    const BotDifficulty DEFAULT_BOT_DIFFICULTY = BotDifficulty::Normal;
+    BotDifficulty botDifficulty();
+    void setBotDifficulty(BotDifficulty difficulty);
+
     bool fullscreen();
     void setFullscreen(bool on);
     // the window: maximized (an empty size, the default) or one of these common sizes, fixed

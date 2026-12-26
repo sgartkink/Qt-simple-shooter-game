@@ -4,7 +4,7 @@
 OptionsWidget::OptionsWidget(QWidget *parent, Qt::WindowFlags f)
     : QWidget(parent, f)
 {
-    for (QLabel * label : {&lUp, &lDown, &lRight, &lLeft, &lReload, &lGrenade, &lChest, &lGuns, &lScope, &lLeaderboard, &lSneak, &lPause, &lRoundLocked})
+    for (QLabel * label : {&lUp, &lDown, &lRight, &lLeft, &lReload, &lGrenade, &lChest, &lGuns, &lScope, &lLeaderboard, &lSneak, &lPause, &lRoundLocked, &lDifficultyLocked})
         label->setWordWrap(true);       // so a long line never makes the window wider than a fixed size
     qvBoxLayout->addWidget(&lUp);
     qvBoxLayout->addWidget(&lDown);
@@ -32,6 +32,21 @@ OptionsWidget::OptionsWidget(QWidget *parent, Qt::WindowFlags f)
     lRoundLocked.setVisible(false);
     roundLayout->addStretch();
     qvBoxLayout->addLayout(roundLayout);
+
+    difficulty->addItem("Easy", int(Settings::BotDifficulty::Easy));
+    difficulty->addItem("Normal", int(Settings::BotDifficulty::Normal));
+    difficulty->addItem("Hard", int(Settings::BotDifficulty::Hard));
+    difficulty->setCurrentIndex(difficulty->findData(int(Settings::botDifficulty())));
+    connect(difficulty, QOverload<int>::of(&QComboBox::currentIndexChanged), difficulty, [this](int index)
+    {
+        Settings::setBotDifficulty(Settings::BotDifficulty(difficulty->itemData(index).toInt()));
+    });
+    difficultyLayout->addWidget(&lDifficulty);
+    difficultyLayout->addWidget(difficulty);
+    difficultyLayout->addWidget(&lDifficultyLocked);
+    lDifficultyLocked.setVisible(false);
+    difficultyLayout->addStretch();
+    qvBoxLayout->addLayout(difficultyLayout);
     windowSizeLayout->addWidget(&lWindowSize);
     windowSizeLayout->addWidget(windowSize);
     windowSizeLayout->addStretch();
@@ -53,6 +68,8 @@ void OptionsWidget::setRoundLengthLocked(bool locked)
 {
     roundLength->setEnabled(!locked);
     lRoundLocked.setVisible(locked);
+    difficulty->setEnabled(!locked);
+    lDifficultyLocked.setVisible(locked);
 }
 
 void OptionsWidget::setFullscreenChecked(bool on)

@@ -15,7 +15,8 @@ A top-down 2D shooter written in C++17 with Qt Widgets. You fight one AI bot on 
 - **Chests:** one appears every 30 seconds, sometimes indoors, with ammo, health, armour or grenades inside.
 - **The bot** sees exactly what you would in its place. It fights you (with the sniper rifle's scope when you are far away), hides while reloading, searches the spot where it last saw you (scanning through the scope), throws grenades around corners and dodges the grenades it sees.
 - **Window size:** maximized by default, one of the common sizes (1280×720, 1366×768, 1600×900, 1920×1080) in Options, or fullscreen (F11). The game zooms to fit and always shows the same part of the map, so a big screen gives no advantage.
-- **Rounds, pause and menu:** Esc pauses the game. Going back to the menu keeps the game frozen, so you can continue it later. The round length is set in Options.
+- **Bot difficulty:** Easy, Normal (the default) or Hard. An easier bot takes longer to react when it sees you, aims less precisely and throws grenades less often; Hard reacts at once and aims dead on.
+- **Rounds, pause and menu:** Esc pauses the game. Going back to the menu keeps the game frozen, so you can continue it later. The round length (1, 3 or 5 minutes) and the bot's difficulty are set in Options.
 
 ## Controls
 

@@ -85,6 +85,7 @@ public slots:
     void stopShooting();
 
 protected:
+    static constexpr int TIME_MOVE = 20;     // ms per move: a step every 2 of the GameLoop's
     const int size = 10;
     const int TIME_RETURN_TO_LIFE = 3000;
     HeroStats heroStats {this};
@@ -134,7 +135,6 @@ private:
     const int MAX_HP = 15;
     const int MAX_ARMOR = 15;
     const int MAX_GRENADES = 3;
-    static constexpr int TIME_MOVE = 20;     // a step every 2 of the GameLoop's
     const Qt::GlobalColor heroColor;
     bool alive = false;
     Ticker moveTicker {GameLoop::Heroes, TIME_MOVE / GameLoop::TICK_MS};

@@ -6,12 +6,36 @@
 #include "world/mapwidget.h"
 #include "core/global_consts.h"
 Bot::Bot(MapWidget *mapWidget)
-    : Hero(mapWidget, Qt::green, 0, 0, 10, 10)
+    : Hero(mapWidget, Qt::green, 0, 0, 10, 10), skill(skillFor(mapWidget->getBotDifficulty()))
 {
     shooting = new Shooting(this, currentGun, scene, false);
     bfs_Algorithm = BFS_Algorithm(mapWidget->getMap());
     randomNewDestinationPoint();
     heroStats.setName("bot");
+}
+
+Bot::Skill Bot::skillFor(Settings::BotDifficulty difficulty)
+{
+    switch (difficulty)
+    {
+    case Settings::BotDifficulty::Easy:
+        return {600, 4, 600};       // 12 s between grenades
+    case Settings::BotDifficulty::Normal:
+        return {300, 2, 400};       // 8 s
+    case Settings::BotDifficulty::Hard:
+        break;
+    }
+    return {0, 0, 300};             // 6 s: no handicap at all
+}
+
+void Bot::updateAimError()
+{
+    if (skill.aimErrorDegrees <= 0)
+        return;
+    if (aimErrorTicks-- > 0)
+        return;
+    aimErrorTicks = AIM_ERROR_TICKS;
+    aimError = (QRandomGenerator::global()->generateDouble() * 2 - 1) * skill.aimErrorDegrees;
 }
 
 void Bot::nextMove()
@@ -21,9 +45,11 @@ void Bot::nextMove()
 
     checkNearestArea();
     updateMemory();
+    ticksSeeingTarget = targetAttack ? ticksSeeingTarget + 1 : 0;
+    updateAimError();
 
     // reloading with the target in view: a grenade instead of only hiding
-    if (STATE_HIDE && targetAttack)
+    if (STATE_HIDE && targetAttack && hasReacted())
         throwGrenadeAt(targetAttack->mapToScene(targetAttack->rect().center()));
 
     if (STATE_ATTACK)
@@ -36,8 +62,14 @@ void Bot::nextMove()
         move();
     checkProgress();
 
-    if (STATE_ATTACK)
+    if (STATE_ATTACK && hasReacted())
         attack();
+    else if (STATE_ATTACK)
+    {
+        updateLineHeroMouse();      // turning to the target, not shooting yet
+        if (currentlyShooting)
+            stopShooting();
+    }
     else if (currentlyShooting)
         stopShooting();
 
@@ -164,7 +196,7 @@ bool Bot::throwGrenadeAt(QPointF target)
     lineHeroMouse.setLine(x(), y(), x() + throwLine.dx(), y() + throwLine.dy());   // the grenade flies the way it faces
     setRotation(-1 * lineHeroMouse.angle());
     ownGrenade = throwGrenade(power, mapWidget->getMapView());
-    grenadeCooldownTicks = GRENADE_COOLDOWN_TICKS;
+    grenadeCooldownTicks = skill.grenadeCooldownTicks;
     return true;
 }
 
@@ -540,7 +572,10 @@ void Bot::updateLineHeroMouse([[maybe_unused]] QPoint mousePoint)
     if (lookAroundTicks > 0)
         lineHeroMouse.setLine(x(), y(), x() + 100*qCos(qDegreesToRadians(lookAroundAngle)), y() - 100*qSin(qDegreesToRadians(lookAroundAngle)));
     else if (STATE_ATTACK)
+    {
         lineHeroMouse.setLine(x(), y(), targetAttack->x(), targetAttack->y());
+        lineHeroMouse.setAngle(lineHeroMouse.angle() + aimError);
+    }
     else
         lineHeroMouse.setLine(x(), y(), destinationPoint.x(), destinationPoint.y());
     setRotation(-1 * lineHeroMouse.angle());
@@ -655,6 +690,7 @@ void Bot::death()
     headingToLastSeen = false;
     lookAroundTicks = 0;
     grenadeCooldownTicks = 0;
+    ticksSeeingTarget = 0;
     seenGrenades.clear();
     randomNewDestinationPoint();
 }

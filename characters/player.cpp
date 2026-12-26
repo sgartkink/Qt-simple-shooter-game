@@ -7,6 +7,7 @@ Player::Player(QGraphicsView *mapView, MapWidget *mapWidget)
 {
     shooting = new Shooting(this, currentGun, mapWidget->getScene(), true);
     heroStats.setName("player");
+    showAsDead(true);       // until start() (the countdown at the start of a game) it waits like for a respawn
 }
 
 void Player::updateLineHeroMouse(QPoint mousePoint)

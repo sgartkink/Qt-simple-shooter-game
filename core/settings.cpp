@@ -7,6 +7,7 @@ namespace
     const char * ORGANIZATION = "simple-shooter";
     const char * APPLICATION = "shooter";
     const char * ROUND_MINUTES_KEY = "round/minutes";
+    const char * BOT_DIFFICULTY_KEY = "bot/difficulty";
 }
 
 int Settings::roundMinutes()
@@ -22,6 +23,21 @@ void Settings::setRoundMinutes(int minutes)
         return;
     QSettings store(QSettings::IniFormat, QSettings::UserScope, ORGANIZATION, APPLICATION);
     store.setValue(ROUND_MINUTES_KEY, minutes);
+}
+
+Settings::BotDifficulty Settings::botDifficulty()
+{
+    QSettings store(QSettings::IniFormat, QSettings::UserScope, ORGANIZATION, APPLICATION);
+    const int stored = store.value(BOT_DIFFICULTY_KEY, int(DEFAULT_BOT_DIFFICULTY)).toInt();
+    if (stored < int(BotDifficulty::Easy) || stored > int(BotDifficulty::Hard))
+        return DEFAULT_BOT_DIFFICULTY;
+    return BotDifficulty(stored);
+}
+
+void Settings::setBotDifficulty(BotDifficulty difficulty)
+{
+    QSettings store(QSettings::IniFormat, QSettings::UserScope, ORGANIZATION, APPLICATION);
+    store.setValue(BOT_DIFFICULTY_KEY, int(difficulty));
 }
 
 bool Settings::fullscreen()

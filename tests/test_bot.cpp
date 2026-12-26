@@ -33,6 +33,10 @@ private slots:
     void scansThroughTheScopeWhileLookingAround();
     void leavesTheScopeToDodgeAGrenade();
     void dropsItsPlanWhenItMakesNoProgress();
+    void harderIsQuickerTruerAndThrowsMore();
+    void waitsItsReactionTimeBeforeShooting();
+    void aimsOffByUpToItsAimError();
+    void grenadesAsOftenAsItsDifficultyAllows();
 
 private:
     static bool notices(Bot & bot, Player * player, QPointF at, qreal facing, QPointF target);
@@ -613,6 +617,103 @@ void TestBot::dropsItsPlanWhenItMakesNoProgress()
             looking.nextMove();
     }
     QCOMPARE(looking.timesUnstuck, 0);
+}
+
+void TestBot::harderIsQuickerTruerAndThrowsMore()
+{
+    using D = Settings::BotDifficulty;
+    const Bot::Skill easy = Bot::skillFor(D::Easy), normal = Bot::skillFor(D::Normal), hard = Bot::skillFor(D::Hard);
+    QVERIFY(easy.reactionMs > normal.reactionMs && normal.reactionMs > hard.reactionMs);
+    QVERIFY(easy.aimErrorDegrees > normal.aimErrorDegrees && normal.aimErrorDegrees > hard.aimErrorDegrees);
+    QVERIFY(easy.grenadeCooldownTicks > normal.grenadeCooldownTicks && normal.grenadeCooldownTicks > hard.grenadeCooldownTicks);
+    // Hard is the bot as it was before difficulties: no handicap
+    QCOMPARE(hard.reactionMs, 0);
+    QCOMPARE(hard.aimErrorDegrees, 0.0);
+    QCOMPARE(hard.grenadeCooldownTicks, 300);
+}
+
+void TestBot::waitsItsReactionTimeBeforeShooting()
+{
+    World world;
+    world.mapWidget.setBotDifficulty(Settings::BotDifficulty::Normal);
+    Bot & bot = *world.addBot(QPointF(700, 700));
+    bot.start();
+    const int reactionTicks = bot.getSkill().reactionMs / 20;
+    QVERIFY(reactionTicks > 1);
+    face(bot, 0);
+    world.player()->setPos(800, 700);           // 100 px ahead
+    for (int i = 1; i < reactionTicks; i++)
+    {
+        bot.nextMove();
+        QVERIFY2(!bot.isCurrentlyShooting(), qPrintable(QString("shooting after %1 ticks").arg(i)));
+        // but already turned to it
+        const qreal off = std::remainder(bot.lineHeroMouse.angle() - QLineF(bot.pos(), world.player()->pos()).angle(), 360.0);
+        QVERIFY2(qAbs(off) <= bot.getSkill().aimErrorDegrees + 0.01, qPrintable(QString("%1 deg off at (%2,%3)").arg(off).arg(bot.x()).arg(bot.y())));
+    }
+    bot.nextMove();
+    QVERIFY(bot.isCurrentlyShooting());
+
+    // out of sight and back: it reacts again
+    world.player()->setPos(700, 1400);
+    bot.nextMove();
+    QVERIFY(!bot.isCurrentlyShooting());
+    face(bot, 0);
+    world.player()->setPos(800, 700);
+    bot.nextMove();
+    QVERIFY(!bot.isCurrentlyShooting());
+
+    World other;                                // Hard: at once
+    Bot & quick = *other.addBot(QPointF(700, 700));
+    quick.start();
+    face(quick, 0);
+    other.player()->setPos(800, 700);
+    quick.nextMove();
+    QVERIFY(quick.isCurrentlyShooting());
+}
+
+void TestBot::aimsOffByUpToItsAimError()
+{
+    for (Settings::BotDifficulty difficulty : {Settings::BotDifficulty::Easy, Settings::BotDifficulty::Hard})
+    {
+        World world;
+        world.mapWidget.setBotDifficulty(difficulty);
+        Bot & bot = *world.addBot(QPointF(700, 700));
+        bot.start();
+        bot.grenades = 0;                       // only aiming
+        const qreal maxError = bot.getSkill().aimErrorDegrees;
+        face(bot, 0);
+        Player * player = world.player();
+        player->setPos(850, 700);
+        qreal largest = 0;
+        for (int i = 0; i < 100; i++)
+        {
+            bot.nextMove();
+            const qreal exact = QLineF(bot.pos(), player->pos()).angle();
+            qreal off = bot.lineHeroMouse.angle() - exact;
+            off = std::remainder(off, 360.0);
+            QVERIFY2(qAbs(off) <= maxError + 0.01, qPrintable(QString("%1 deg off").arg(off)));
+            largest = qMax(largest, qAbs(off));
+            player->setPos(850, 700);           // it may have been pushed or the bot may have moved: keep in view
+        }
+        if (maxError > 0)
+            QVERIFY(largest > maxError / 4);    // really off, not just allowed to be
+        else
+            QVERIFY(largest < 0.01);
+    }
+}
+
+void TestBot::grenadesAsOftenAsItsDifficultyAllows()
+{
+    for (Settings::BotDifficulty difficulty : {Settings::BotDifficulty::Easy, Settings::BotDifficulty::Normal, Settings::BotDifficulty::Hard})
+    {
+        World world;
+        world.mapWidget.setBotDifficulty(difficulty);
+        Bot & bot = *world.addBot(QPointF(700, 700));
+        bot.start();
+        QVERIFY(bot.throwGrenadeAt(bot.centre() + QPointF(200, 0)));
+        QCOMPARE(bot.grenadeCooldownTicks, Bot::skillFor(difficulty).grenadeCooldownTicks);
+        delete bot.ownGrenade;
+    }
 }
 
 int runTestBot(int argc, char *argv[])

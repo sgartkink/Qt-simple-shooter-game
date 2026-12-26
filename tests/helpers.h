@@ -53,6 +53,8 @@ struct World
         mapWidget.setLeaderboard(&leaderboard);
         mapWidget.setMessageAtTopOfScreen(&message);
         mapWidget.setPowerGrenadeThrowing(new PowerGrenadeThrowing);   // MapWidget deletes it
+        // the bot without handicaps: reacting at once, aiming true (tests of a difficulty set their own)
+        mapWidget.setBotDifficulty(Settings::BotDifficulty::Hard);
         mapWidget.resize(GAME_VIEW_WIDTH, GAME_VIEW_HEIGHT);
         mapWidget.show();
         QCoreApplication::processEvents();

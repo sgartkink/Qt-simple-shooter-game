@@ -9,6 +9,7 @@ class Chest;
 #include "characters/hero.h"
 #include "world/gridelement.h"
 #include "characters/bfs_algorithm.h"
+#include "core/settings.h"
 
 class Bot : public Hero
 {
@@ -17,8 +18,20 @@ class Bot : public Hero
     friend class TestSounds;
 
 public:
+    // with the MapWidget's bot difficulty
     Bot(MapWidget * mapWidget);
     virtual ~Bot() {}
+
+    // what a difficulty changes: how long it takes from first seeing the target to shooting, how far off its aim
+    // may be (a new error, up to this either way, every AIM_ERROR_TICKS), how long between grenades
+    struct Skill
+    {
+        int reactionMs;
+        qreal aimErrorDegrees;
+        int grenadeCooldownTicks;
+    };
+    static Skill skillFor(Settings::BotDifficulty difficulty);
+    const Skill & getSkill() const { return skill; }
 
 protected slots:
     virtual void nextMove();
@@ -54,7 +67,6 @@ private:
     // grenades: thrown where the target was last seen, or at it while reloading
     QPointer<Grenade> ownGrenade;               // the one in the air or on the ground, until it has gone off
     int grenadeCooldownTicks = 0;
-    const int GRENADE_COOLDOWN_TICKS = 300;     // 6 s between grenades
     const qreal GRENADE_MIN_DISTANCE = 100;     // never close enough to catch itself in the blast
     const qreal GRENADE_MAX_DISTANCE = 390;     // lands before the 5 s fuse runs out (a throw with power ~50)
     const qreal GRENADE_DANGER = 70;            // stays this far from a live grenade (blast radius 40)
@@ -88,6 +100,14 @@ public:
     void hearSound(QPointF at);
 private:
     bool seesTarget = false;    // whether it saw the player at its last tick
+
+    Skill skill;
+    int ticksSeeingTarget = 0;  // in a row: it shoots once that is its reaction time
+    static constexpr int AIM_ERROR_TICKS = 10;
+    int aimErrorTicks = 0;
+    qreal aimError = 0;         // degrees, added to its aim at the target
+    bool hasReacted() const { return ticksSeeingTarget * TIME_MOVE >= skill.reactionMs; }
+    void updateAimError();
 
     // safety net: wanting to move but staying within STUCK_RADIUS for STUCK_TICKS (3 s) drops the plan
     static constexpr qreal STUCK_RADIUS = 8;

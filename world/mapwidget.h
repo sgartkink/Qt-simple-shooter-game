@@ -36,6 +36,9 @@ public:
 
     void start();
     void setRoundLength(int ms) { roundLengthMs = ms; updateRoundClock(); }
+    // for the bots made from now on (set before start())
+    void setBotDifficulty(Settings::BotDifficulty difficulty) { botDifficulty = difficulty; }
+    Settings::BotDifficulty getBotDifficulty() const { return botDifficulty; }
     int roundMsLeft() const;
     bool isRoundOver() const { return roundIsOver; }
 
@@ -108,6 +111,7 @@ private:
     GameTimer roundTimer;
     GameTimer roundClock;       // refreshes the time left on the bar
     int roundLengthMs = Settings::DEFAULT_ROUND_MINUTES * 60000;
+    Settings::BotDifficulty botDifficulty = Settings::DEFAULT_BOT_DIFFICULTY;
     qint64 roundEndsAt = -1;    // game time; -1 until the round starts
     bool roundIsOver = false;
     GameTimer timerChestCreating;

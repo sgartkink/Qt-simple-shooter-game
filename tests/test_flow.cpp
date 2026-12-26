@@ -28,6 +28,7 @@ private slots:
     void roundDoesNotEndEarlyWhenItsTimerFiresEarly();
     void theLastSecondsPulseRed();
     void roundLengthComesFromTheOptions();
+    void botDifficultyComesFromTheOptions();
     void eachWindowSizeIsFilledByTheGame();
     void maximizedByDefaultAndRemembered();
     void anyOtherShapeZoomsToFit();
@@ -361,6 +362,30 @@ void TestFlow::roundLengthComesFromTheOptions()
     Settings::setRoundMinutes(7);                         // not a choice: ignored
     QCOMPARE(Settings::roundMinutes(), 1);
     Settings::setRoundMinutes(Settings::DEFAULT_ROUND_MINUTES);
+}
+
+void TestFlow::botDifficultyComesFromTheOptions()
+{
+    QCOMPARE(Settings::botDifficulty(), Settings::BotDifficulty::Normal);     // the default
+    MainWindow window;
+    QComboBox * box = window.findChild<OptionsWidget *>()->getDifficultyBox();
+    QCOMPARE(box->count(), 3);
+    QCOMPARE(box->currentText(), QString("Normal"));
+    window.showOptions();
+    QVERIFY(box->isEnabled());                            // no game yet
+
+    box->setCurrentIndex(box->findText("Easy"));
+    QCOMPARE(Settings::botDifficulty(), Settings::BotDifficulty::Easy);
+    window.startProgram();
+    MapWidget * mapWidget = window.getMainWidget()->getMapWidget();
+    QCOMPARE(mapWidget->getBotDifficulty(), Settings::BotDifficulty::Easy);
+    QCOMPARE(mapWidget->getBot()->getSkill().reactionMs, Bot::skillFor(Settings::BotDifficulty::Easy).reactionMs);
+
+    // while a game exists it is locked, like the round length
+    window.showOptions();
+    QVERIFY(!box->isEnabled());
+
+    Settings::setBotDifficulty(Settings::DEFAULT_BOT_DIFFICULTY);
 }
 
 void TestFlow::eachWindowSizeIsFilledByTheGame()

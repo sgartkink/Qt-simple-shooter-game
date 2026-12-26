@@ -38,10 +38,15 @@ private:
     QLabel lWindowSize {"Window size:"};
     QComboBox * windowSize = new QComboBox();
     QLabel lRoundLocked {"(a game is in progress: start a new game to change it)"};
+    QHBoxLayout * difficultyLayout = new QHBoxLayout();
+    QLabel lDifficulty {"Bot difficulty:"};
+    QComboBox * difficulty = new QComboBox();
+    QLabel lDifficultyLocked {"(a game is in progress: start a new game to change it)"};
 
 public:
     QComboBox * getRoundLengthBox() { return roundLength; }
-    // a game is frozen behind the menu: its round length can't change under it
+    QComboBox * getDifficultyBox() { return difficulty; }
+    // a game is frozen behind the menu: its round length and bot difficulty can't change under it
     void setRoundLengthLocked(bool locked);
     void setFullscreenChecked(bool on);     // without emitting fullscreenToggled
     // the sizes on offer, as (label, size; empty = maximized), and the current one; without emitting windowSizeChosen

@@ -17,6 +17,7 @@ private slots:
     void aKillGetsABiggerMarkAndAMessage();
     void grenadeHitsAreMarkedToo();
     void killMessages();
+    void youCanSeeYourselfDuringTheCountdown();
     void youCanSeeWhereYouWillComeBack();
     void theFlashAndTheMarksAreDrawn();
 
@@ -165,6 +166,21 @@ void TestFeedback::killMessages()
     player->start();
     bot->attackItem(1000, player);
     QCOMPARE(world.message.text(), QString("You killed bot"));
+}
+
+void TestFeedback::youCanSeeYourselfDuringTheCountdown()
+{
+    // before the round starts the player was drawn white on the white ground, like the dead one used to be
+    World world;
+    Player * player = world.player();
+    player->setPos(700, 700);
+    auto colour = [](Hero * hero) { return static_cast<QGraphicsRectItem *>(hero)->pen().color(); };
+    QVERIFY(!player->isAlive());
+    QCOMPARE(colour(player), QColor(Qt::darkGray));
+    QCOMPARE(static_cast<QGraphicsRectItem *>(player)->brush().style(), Qt::SolidPattern);
+    player->start();
+    QCOMPARE(colour(player), QColor(Qt::blue));
+    QCOMPARE(static_cast<QGraphicsRectItem *>(player)->brush().style(), Qt::NoBrush);
 }
 
 void TestFeedback::youCanSeeWhereYouWillComeBack()

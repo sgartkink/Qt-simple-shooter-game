@@ -50,6 +50,7 @@ void MainWindow::startProgram()
 
     MapWidget * mapWidget = mainWidget->getMapWidget();
     mapWidget->setRoundLength(Settings::roundMinutes() * 60000);
+    mapWidget->setBotDifficulty(Settings::botDifficulty());
     mapWidget->start();
     mapWidget->focusGame();
 }
