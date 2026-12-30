@@ -87,7 +87,7 @@ void TestHouses::closedDoorsAndWindowsBlockWalkingOpenDoorsDont()
     QVERIFY(walk(player, QPointF(1210, 335), &Hero::setDirectionLeft, 300).x() >= 1200);       // a window
     QVERIFY(walk(player, QPointF(1060, 335), &Hero::setDirectionRight, 300).x() + 10 <= 1080); // a wall
     world.mapWidget.setDoorOpen(doorA(world), true);
-    const QPointF in = walk(player, QPointF(1135, 400), &Hero::setDirectionUp, 400);
+    const QPointF in = walk(player, QPointF(1135, 400), &Hero::setDirectionUp, 600);     // well inside: 400 ms would just do
     QVERIFY2(INSIDE_A.contains(QRectF(in, QSizeF(10, 10))), qPrintable(QString("at %1,%2").arg(in.x()).arg(in.y())));
 }
 

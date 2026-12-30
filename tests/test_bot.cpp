@@ -11,6 +11,7 @@ class TestBot : public QObject
 
 private slots:
     void noticesLikeThePlayer();
+    void ignoresADeadPlayer();
     void noticesChestsOnlyInView();
     void searchesTheLastSeenSpot();
     void searchIsCancelledBySeeingThePlayer();
@@ -72,6 +73,7 @@ bool TestBot::notices(Bot &bot, Player *player, QPointF at, qreal facing, QPoint
 void TestBot::noticesLikeThePlayer()
 {
     World world;
+    world.player()->start();
     Player * player = world.player();
     Bot & bot = *world.addBot(QPointF(700, 700));
     const QPointF at(700, 700), eye = at + QPointF(5, 5);
@@ -88,6 +90,23 @@ void TestBot::noticesLikeThePlayer()
     QVERIFY(!notices(bot, player, at, 90, eye + QPointF(0, -320)));
     QVERIFY(notices(bot, player, QPointF(345, 295), 0, QPointF(385, 300)));     // before the wall
     QVERIFY(!notices(bot, player, QPointF(345, 295), 0, QPointF(470, 300)));    // behind it (the old bot noticed it)
+}
+
+void TestBot::ignoresADeadPlayer()
+{
+    // it used to aim at the square where the player would come back, and wait there for it
+    World world;
+    Player * player = world.player();
+    Bot & bot = *world.addBot(QPointF(700, 700));
+    const QPointF at(700, 700), ahead(805, 705);
+    QVERIFY(!notices(bot, player, at, 0, ahead));     // the countdown before the round
+    player->start();
+    QVERIFY(notices(bot, player, at, 0, ahead));
+    player->attackItem(1000, nullptr);
+    QVERIFY(!player->isAlive());
+    QVERIFY(!notices(bot, player, at, 0, ahead));     // waiting to come back
+    player->start();
+    QVERIFY(notices(bot, player, at, 0, ahead));
 }
 
 void TestBot::noticesChestsOnlyInView()
@@ -107,6 +126,7 @@ void TestBot::noticesChestsOnlyInView()
 void TestBot::searchesTheLastSeenSpot()
 {
     World world;
+    world.player()->start();
     Player * player = world.player();
     Bot & bot = *world.addBot(QPointF(700, 700));
     bot.destinationPoint = QPoint(700, 700);
@@ -144,6 +164,7 @@ void TestBot::searchesTheLastSeenSpot()
 void TestBot::searchIsCancelledBySeeingThePlayer()
 {
     World world;
+    world.player()->start();
     Player * player = world.player();
     Bot & bot = *world.addBot(QPointF(700, 700));
     bot.destinationPoint = QPoint(700, 700);
@@ -271,6 +292,7 @@ void TestBot::loseSightOfThePlayer(World & world, Bot & bot, QPointF & spot)
 void TestBot::throwsAGrenadeWhereItLostSightOfThePlayer()
 {
     World world;
+    world.player()->start();
     Bot & bot = *world.addBot(QPointF(700, 700));
     bot.start();
     QPointF spot;
@@ -285,6 +307,7 @@ void TestBot::throwsAGrenadeWhereItLostSightOfThePlayer()
 void TestBot::throwsAGrenadeWhileReloading()
 {
     World world;
+    world.player()->start();
     Player * player = world.player();
     Bot & bot = *world.addBot(QPointF(700, 700));
     bot.start();
@@ -431,6 +454,7 @@ void TestBot::seesFurtherThroughTheScope()
 {
     // its view is the screen around what it looks at, like the player's
     World world;
+    world.player()->start();
     Player * player = world.player();
     Bot & bot = *world.addBot(QPointF(300, 1200));
     const QPointF eye = bot.centre();
@@ -532,6 +556,7 @@ void TestBot::scansThroughTheScopeWhileLookingAround()
 {
     // looking around at the last seen spot, through the scope it notices the player further than its screen reaches
     World world;
+    world.player()->start();
     Player * player = world.player();
     player->setPos(1100, 1200);                           // 800 px right: past the screen's edge (~500)
     Bot & bot = *world.addBot(QPointF(300, 1200));
@@ -635,6 +660,7 @@ void TestBot::harderIsQuickerTruerAndThrowsMore()
 void TestBot::waitsItsReactionTimeBeforeShooting()
 {
     World world;
+    world.player()->start();
     world.mapWidget.setBotDifficulty(Settings::BotDifficulty::Normal);
     Bot & bot = *world.addBot(QPointF(700, 700));
     bot.start();
@@ -663,6 +689,7 @@ void TestBot::waitsItsReactionTimeBeforeShooting()
     QVERIFY(!bot.isCurrentlyShooting());
 
     World other;                                // Hard: at once
+    other.player()->start();
     Bot & quick = *other.addBot(QPointF(700, 700));
     quick.start();
     face(quick, 0);
@@ -676,6 +703,7 @@ void TestBot::aimsOffByUpToItsAimError()
     for (Settings::BotDifficulty difficulty : {Settings::BotDifficulty::Easy, Settings::BotDifficulty::Hard})
     {
         World world;
+        world.player()->start();
         world.mapWidget.setBotDifficulty(difficulty);
         Bot & bot = *world.addBot(QPointF(700, 700));
         bot.start();

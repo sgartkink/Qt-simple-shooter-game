@@ -90,9 +90,11 @@ void Bot::checkNearestArea()
     QList<QGraphicsItem *> listOfItemsInNearestArea = scene->items(area);
     for (auto it = listOfItemsInNearestArea.begin(); it != listOfItemsInNearestArea.end(); it++)
     {
-        // the player or its echo, whichever is nearer: they look the same
+        // the player or its echo, whichever is nearer: they look the same. Not a dead player: the square where it
+        // will come back is only for its own eyes
         Echo * echo = dynamic_cast<Echo *>(*it);
-        if (dynamic_cast<Player *>(*it) || (echo && dynamic_cast<Player *>(echo->getOwner())))
+        Player * player = dynamic_cast<Player *>(*it);
+        if ((player && player->isAlive()) || (echo && dynamic_cast<Player *>(echo->getOwner())))
         {
             ItemsOnScene * seen = dynamic_cast<ItemsOnScene *>(*it);
             if (canSee(seen) && (!targetAttack || QLineF(pos(), seen->pos()).length() < QLineF(pos(), targetAttack->pos()).length()))
