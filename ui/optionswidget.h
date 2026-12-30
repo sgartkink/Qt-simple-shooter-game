@@ -28,6 +28,7 @@ private:
     QLabel lScope {"Sniper rifle: right click to look through the scope, hold Shift to move the view with the mouse"};
     QLabel lLeaderboard {"Show leaderboard: X"};
     QLabel lSneak {"Sneak (half speed, no footsteps): hold Ctrl"};
+    QLabel lEcho {"Echo: F (it repeats your last 5 seconds and fools enemies; F again to take its place)"};
     QLabel lPause {"Pause: Esc"};
 
     QHBoxLayout * roundLayout = new QHBoxLayout();

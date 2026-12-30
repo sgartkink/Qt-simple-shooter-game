@@ -2,6 +2,7 @@
 #include "world/itemsonscene.h"
 #include "characters/player.h"
 #include "characters/bot.h"
+#include "characters/echo.h"
 #include "core/global_consts.h"
 
 Bullet::Bullet(Hero *owner, int damage, double dx, double dy)
@@ -11,6 +12,12 @@ Bullet::Bullet(Hero *owner, int damage, double dx, double dy)
     setRotation(-1 * owner->lineAngle());
     connect(&moveTicker, &Ticker::tick, this, &Bullet::move);
     moveTicker.start();
+}
+
+void Bullet::makePhantom()
+{
+    phantom = true;
+    setRotation(-QLineF(0, 0, dx, dy).angle());     // its own way, not where the owner aims now
 }
 
 void Bullet::move()
@@ -24,11 +31,21 @@ void Bullet::move()
         if (!target || target == owner || !target->stopsBullets())     // windows and open doors let it through
             continue;
 
-        if (Hero * hero = dynamic_cast<Hero *>(target))
+        if (Echo * echo = dynamic_cast<Echo *>(target))
         {
-            const QPointF at = sceneBoundingRect().center();
-            hero->attackItem(damage, owner);
-            owner->landedHit(hero, at);
+            if (echo->getOwner() == owner)      // a hero's shots (and its echo's own) pass through its echo
+                continue;
+            if (!phantom)
+                echo->attackItem(damage, owner);
+        }
+        else if (Hero * hero = dynamic_cast<Hero *>(target))
+        {
+            if (!phantom)
+            {
+                const QPointF at = sceneBoundingRect().center();
+                hero->attackItem(damage, owner);
+                owner->landedHit(hero, at);
+            }
         }
         delete this;
         return;

@@ -15,8 +15,12 @@ class Bullet : public QObject, public QGraphicsRectItem
 public:
     Bullet(Hero * owner, int damage, double dx, double dy);
 
+    QPointF step() const { return QPointF(dx, dy); }
     int getDamage() { return damage; }
     Hero * getOwner() { return owner; }
+    // fired by an Echo: looks real, stops at what it hits, but does nothing to it
+    void makePhantom();
+    bool isPhantom() const { return phantom; }
 
 private:
     const QGraphicsScene * mainScene;
@@ -25,6 +29,7 @@ private:
     const int damage;
 
     Hero * owner;
+    bool phantom = false;
     Ticker moveTicker {GameLoop::Bullets};
 
 private slots:

@@ -24,6 +24,8 @@ PlayerBarWidget::PlayerBarWidget(QWidget *parent, Qt::WindowFlags f)
     gridLayout.addWidget(reloadingBar, 2, 3, 1, 2);
     gridLayout.addWidget(&textTimeLeft, 0, 5, Qt::AlignCenter);
     gridLayout.addWidget(&timeLeft, 1, 5, Qt::AlignTop | Qt::AlignHCenter);
+    gridLayout.addWidget(&textEcho, 0, 6, Qt::AlignCenter);
+    gridLayout.addWidget(&echo, 1, 6, Qt::AlignTop | Qt::AlignHCenter);
 
     textCurrentGun.setText("Current gun:");
     textLoadedAmmo.setText("Loaded ammo:");
@@ -37,6 +39,11 @@ PlayerBarWidget::PlayerBarWidget(QWidget *parent, Qt::WindowFlags f)
     font.setPointSize(font.pointSize() * 2);
     font.setBold(true);
     timeLeft.setFont(font);
+    textEcho.setText("Echo (F):");
+    echo.setFont(font);
+    echo.setMinimumWidth(QFontMetrics(font).horizontalAdvance("READY"));    // so the bar doesn't shift
+    echo.setAlignment(Qt::AlignCenter);
+    updateEcho(false, 0);
     timeLeftPulse->setDuration(PULSE_MS);
     timeLeftPulse->setStartValue(QColor(140, 0, 0));
     timeLeftPulse->setKeyValueAt(0.5, QColor(255, 40, 40));
@@ -109,6 +116,14 @@ void PlayerBarWidget::updateTimeLeft(int seconds)
     }
     timeLeftPulse->stop();
     setTimeLeftColour(seconds == 0 ? QColor(220, 0, 0) : palette().color(QPalette::WindowText));
+}
+
+void PlayerBarWidget::updateEcho(bool active, int secondsLeft)
+{
+    echo.setText(active ? "SWAP" : secondsLeft > 0 ? QString("%1 s").arg(secondsLeft) : "READY");
+    QPalette p = echo.palette();
+    p.setColor(QPalette::WindowText, active || secondsLeft == 0 ? QColor(140, 60, 220) : QColor(Qt::gray));
+    echo.setPalette(p);
 }
 
 void PlayerBarWidget::setTimeLeftColour(const QColor &colour)

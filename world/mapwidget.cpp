@@ -41,6 +41,7 @@ MapWidget::MapWidget(PlayerBarWidget *playerBarWidget, MainWidget *parent, Qt::W
     connect(player, &Player::posChanged, this, &MapWidget::updateFieldOfView);
     connect(player, &Player::viewChanged, this, &MapWidget::updateFieldOfView);
     connect(player, &Player::died, mapView, &MapView::clearShot);
+    connect(player, &Player::echoChanged, this, &MapWidget::updateEcho);
     fieldOfViewTimer.setSingleShot(true);
     fieldOfViewTimer.setInterval(FIELD_OF_VIEW_FRAME);
     connect(&fieldOfViewTimer, &QTimer::timeout, this, [this]()
@@ -338,6 +339,14 @@ void MapWidget::updateRoundClock()
 {
     if (playerBarWidget)
         playerBarWidget->updateTimeLeft((roundMsLeft() + 999) / 1000);
+    updateEcho();
+}
+
+void MapWidget::updateEcho()
+{
+    if (playerBarWidget)
+        playerBarWidget->updateEcho(player->getEcho() != nullptr, (player->echoMsLeft() + 999) / 1000);
+    mapView->setOwnEcho(player->getEcho());
 }
 
 void MapWidget::heroHurt(Hero *hero, int damage)
@@ -498,6 +507,9 @@ void MapWidget::keyPressEvent(QKeyEvent *event)
                         if (Door * door = doorWithinReach(player->centre()))
                             setDoorOpen(door, !door->isOpen());
                     break;
+                case Qt::Key_F:
+                    player->useEcho();
+                    break;
                 case Qt::Key_R:
                     if (!player->isCurrentlyShooting() && !player->gun()->isFull())
                     {
@@ -592,6 +604,10 @@ MapWidget::~MapWidget()
     throwingGrenadeTimer.stop();
     fieldOfViewTimer.stop();
 
+    // echoes before their heroes, which would delete them while the list below is being read
+    for (QGraphicsItem * item : scene->items())
+        if (dynamic_cast<Echo *>(item))
+            delete item;
     // bullets, grenades and bots run their own timers and point at heroes, so they go first, then the player and the
     // map, and the scene last: it deletes whatever is left on it (buildings, chests, the map's edge lines)
     for (QGraphicsItem * item : scene->items())

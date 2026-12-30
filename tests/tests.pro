@@ -23,7 +23,8 @@ SOURCES += \
     test_houses.cpp \
     test_sounds.cpp \
     test_feedback.cpp \
-    test_loop.cpp
+    test_loop.cpp \
+    test_echo.cpp
 
 HEADERS += \
     helpers.h

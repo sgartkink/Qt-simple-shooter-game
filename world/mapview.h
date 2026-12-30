@@ -2,11 +2,13 @@
 #define MAPVIEW_H
 
 class ShakeScreen;
+class Echo;
 #include <QGraphicsView>
 #include "core/gameclock.h"
 #include <QImage>
 #include <QMouseEvent>
 #include <QTimer>
+#include <QPointer>
 #include <QVector>
 #include "world/map.h"
 #include "world/fieldofview.h"
@@ -33,6 +35,9 @@ public:
     // the player was hurt (a red flash at the edges) / its hit landed at `at` (a ×, a bigger red one for a kill)
     void showHurt(int damage);
     void showHitMark(QPointF at, bool kill);
+    // the player's own echo: outlined over the darkness (at the screen's edge if it is off it), so it always knows
+    // where it would get to
+    void setOwnEcho(Echo * echo);
     const HitFeedback & getHitFeedback() const { return hitFeedback; }
     const ShotMarker & getShotMarker() const { return shotMarker; }
     bool isShotMarkerShown() const { return markedHero && shotMarker.isActiveAt(msSinceShot()); }
@@ -66,6 +71,10 @@ private:
 
     QPointF markedHeroCentre() const { return markedHero->sceneBoundingRect().center(); }
     void updateShotMarker();
+
+    QPointer<Echo> ownEcho;
+    QTimer echoTimer;               // repaints while the outline shows
+    void paintOwnEcho(QPainter * painter);
 
     void rebuildFog(const QRect & area);
 

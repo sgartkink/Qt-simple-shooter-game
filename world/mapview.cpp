@@ -1,4 +1,5 @@
 #include "world/mapview.h"
+#include "characters/echo.h"
 #include "world/shakescreen.h"
 
 #include <QImage>
@@ -24,6 +25,13 @@ MapView::MapView(QGraphicsScene *scene, QWidget *parent)
     shakeScreen = new ShakeScreen(this);
 
     shotMarkerTimer.setInterval(SHOT_MARKER_FRAME);
+    echoTimer.setInterval(SHOT_MARKER_FRAME);
+    connect(&echoTimer, &QTimer::timeout, this, [this]()
+    {
+        if (!ownEcho)
+            echoTimer.stop();       // this last repaint clears it
+        viewport()->update();
+    });
     connect(&shotMarkerTimer, &QTimer::timeout, this, &MapView::updateShotMarker);
     feedbackTimer.setInterval(30);
     connect(&feedbackTimer, &QTimer::timeout, this, [this]()
@@ -81,6 +89,8 @@ void MapView::drawForeground(QPainter *painter, const QRectF &rect)
     const QRectF source = rect.translated(-fogCacheArea.topLeft());
     painter->drawImage(rect, fogCache, QRectF(source.topLeft() * ratio, source.size() * ratio));
 
+    if (ownEcho)
+        paintOwnEcho(painter);
     if (markedHero)
         shotMarker.paint(painter, markedHeroCentre(), msSinceShot());
     if (!heardSounds.getRipples().isEmpty())
@@ -97,6 +107,38 @@ void MapView::drawForeground(QPainter *painter, const QRectF &rect)
         area.addRect(sceneRect());
         painter->fillPath(outside.subtracted(area), Qt::black);
     }
+}
+
+void MapView::setOwnEcho(Echo *echo)
+{
+    if (ownEcho == echo)
+        return;
+    ownEcho = echo;
+    if (ownEcho)
+        echoTimer.start();
+    viewport()->update();
+}
+
+void MapView::paintOwnEcho(QPainter *painter)
+{
+    const QRectF inside = sceneRect().adjusted(12, 12, -12, -12);
+    const QPointF centre = ownEcho->centre();
+    const QPointF at(qBound(inside.left(), centre.x(), inside.right()), qBound(inside.top(), centre.y(), inside.bottom()));
+    painter->save();
+    painter->setBrush(Qt::NoBrush);
+    if (at == centre)
+    {
+        painter->setPen(QPen(QColor(90, 170, 255), 1.5));
+        painter->translate(at);
+        painter->rotate(ownEcho->rotation());
+        painter->drawRect(QRectF(-5, -5, 10, 10));
+        painter->rotate(-ownEcho->rotation());
+        painter->translate(-at);
+    }
+    // the ring around it runs out with it
+    painter->setPen(QPen(QColor(170, 90, 255), 2));
+    painter->drawArc(QRectF(at.x() - 10, at.y() - 10, 20, 20), 90 * 16, int(360 * 16 * ownEcho->timeLeft()));
+    painter->restore();
 }
 
 void MapView::showHurt(int damage)

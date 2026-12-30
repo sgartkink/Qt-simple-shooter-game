@@ -6,6 +6,7 @@ class MapWidget;
 #include <QTimer>
 #include <QtMath>
 #include <QVector>
+#include <QPointer>
 #include "core/gameclock.h"
 #include "core/gameloop.h"
 
@@ -19,12 +20,14 @@ class MapWidget;
 #include "weapons/sniper.h"
 #include "weapons/grenade.h"
 #include "characters/herostats.h"
+#include "characters/echo.h"
 #include "world/sounds.h"
 
 class Hero : public QObject, public ItemsOnScene
 {
     Q_OBJECT
     friend class TestSounds;
+    friend class TestEcho;
     Q_PROPERTY(QPointF pos READ pos WRITE setPos)
 
 public:
@@ -60,6 +63,16 @@ public:
     bool isSneaking() const { return sneaking; }
     void setSneaking(bool on) { sneaking = on; }
     static constexpr qreal FOOTSTEP_EVERY = 20;     // tells the map this hero just fired, or its grenade went off, at origin
+    // the echo (F): the first use calls one up, repeating the hero's last ECHO_MOVES moves; a second one, while it
+    // lasts, puts the hero where the echo is and ends it. False if it couldn't be used now
+    bool useEcho();
+    Echo * getEcho() const { return echo; }
+    bool canCallEcho() const;
+    int echoMsLeft() const;                             // until it is charged again
+    void rememberBullet(QPointF from, QPointF step);    // Shooting tells it, for the echo to repeat
+    static constexpr int ECHO_MOVES = 250;              // 5 s
+    static constexpr int ECHO_MIN_MOVES = 50;           // alive for at least 1 s before there is anything to repeat
+    static constexpr int ECHO_COOLDOWN_MS = 12000;      // from calling it
     void start();
     void heroAttacked(Hero * owner);
     void addKill();
@@ -121,6 +134,8 @@ protected:
     void resetHero();
     void randNewPos();
     virtual void death() = 0;
+    virtual void jumped() {}         // it has just taken its echo's place
+    std::deque<EchoMoment> moments;  // its last moves, oldest first
     // how it is drawn while waiting to come back (dead) or alive: white while dead (unseen on the ground) unless a
     // hero shows itself otherwise
     virtual void showAsDead(bool dead);
@@ -138,6 +153,12 @@ private:
     const Qt::GlobalColor heroColor;
     bool alive = false;
     Ticker moveTicker {GameLoop::Heroes, TIME_MOVE / GameLoop::TICK_MS};
+    QPointer<Echo> echo;
+    EchoMoment moment;          // what happens until its next move is over
+    qint64 echoReadyAt = 0;     // game time
+    void rememberMoment();
+    void forgetMoments();
+    bool fitsAt(QPointF pos);
     void checkIfStillExist(Hero *owner = nullptr);
 
     void changeCurrentGun(Gun &newGun, guns newGunENUM);
@@ -153,6 +174,7 @@ signals:
     void gunChanged();
     void viewChanged();
     void died();
+    void echoChanged();
 };
 
 #endif // HERO_H

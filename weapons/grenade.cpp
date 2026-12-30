@@ -1,6 +1,7 @@
 #include "weapons/grenade.h"
 #include <QtDebug>
 #include "characters/player.h"
+#include "characters/echo.h"
 #include <QtMath>
 #include "world/mapview.h"
 #include "core/global_consts.h"
@@ -161,14 +162,23 @@ void Grenade::explode()
     path.addEllipse(x() - radius, y() - radius, radius*2, radius*2);
 
     QList<QGraphicsItem *> listOfItemsWithinExplosionRange = mainScene->items(path);
-    for (auto it = listOfItemsWithinExplosionRange.begin(); it != listOfItemsWithinExplosionRange.end(); it++)
-        if (Hero * h = dynamic_cast<Hero*>(*it))
-        {
-            const QPointF at = h->centre();
-            h->attackItem(damage, owner);
-            if (h != owner)
-                owner->landedHit(h, at);
-        }
+    // sorted out first: a dying hero takes its echo with it, so the list may not be read after the first hit
+    QVector<Hero *> heroes;
+    QVector<Echo *> echoes;
+    for (QGraphicsItem * item : listOfItemsWithinExplosionRange)
+        if (Hero * h = dynamic_cast<Hero *>(item))
+            heroes.append(h);
+        else if (Echo * e = dynamic_cast<Echo *>(item))
+            echoes.append(e);
+    for (Echo * e : echoes)
+        e->attackItem(damage, owner);
+    for (Hero * h : heroes)
+    {
+        const QPointF at = h->centre();
+        h->attackItem(damage, owner);
+        if (h != owner)
+            owner->landedHit(h, at);
+    }
 
     owner->announceAttack(pos());
     owner->makeSound(Sounds::Explosion, pos());

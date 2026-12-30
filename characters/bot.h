@@ -16,6 +16,7 @@ class Bot : public Hero
     friend class TestBot;
     friend class TestHouses;
     friend class TestSounds;
+    friend class TestEcho;
 
 public:
     // with the MapWidget's bot difficulty
@@ -29,6 +30,8 @@ public:
         int reactionMs;
         qreal aimErrorDegrees;
         int grenadeCooldownTicks;
+        int echoEveryMs;        // calls an echo at most this often
+        bool swapsWithEcho;     // whether it escapes to its echo
     };
     static Skill skillFor(Settings::BotDifficulty difficulty);
     const Skill & getSkill() const { return skill; }
@@ -43,7 +46,7 @@ private:
     QPoint destinationPoint;
     BFS_Algorithm bfs_Algorithm;
 
-    Hero * targetAttack = nullptr;
+    ItemsOnScene * targetAttack = nullptr;      // the player or its echo: it can't tell them apart
 
     QVector<QPoint> path;
 
@@ -109,6 +112,13 @@ private:
     bool hasReacted() const { return ticksSeeingTarget * TIME_MOVE >= skill.reactionMs; }
     void updateAimError();
 
+    // its echo: called when hurt or reloading in a fight, taken the place of when badly hurt
+    const int ECHO_ESCAPE_HEALTH = 10;          // hp and armour together (20 at the start)
+    const qreal ECHO_MIN_DISTANCE = 60;         // no use if the echo is about where it stands
+    int healthBefore = 0;
+    qint64 nextEchoAt = 0;                      // game time
+    void considerEcho();
+
     // safety net: wanting to move but staying within STUCK_RADIUS for STUCK_TICKS (3 s) drops the plan
     static constexpr qreal STUCK_RADIUS = 8;
     static constexpr int STUCK_TICKS = 150;
@@ -145,6 +155,7 @@ private:
     void attack();
 
     virtual void death();
+    void jumped() override;
 };
 
 #endif // BOT_H

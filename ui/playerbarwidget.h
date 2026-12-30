@@ -25,8 +25,10 @@ public slots:
     void updateAmmoNoReloading(int ammoLoaded, int ammoOwned);
     void updateAmmoReloading(int ammoLoaded, int ammoOwned);
     void updateTimeLeft(int seconds);
+    void updateEcho(bool active, int secondsLeft);      // SWAP while there is one, else READY or the wait
 
 public:
+    QString getEchoText() const { return echo.text(); }
     QString getTimeLeftText() const { return timeLeft.text(); }
     bool isTimeLeftPulsing() const { return timeLeftPulse->state() == QAbstractAnimation::Running; }
     QColor getTimeLeftColour() const { return timeLeft.palette().color(QPalette::WindowText); }
@@ -53,6 +55,8 @@ private:
     QLabel textArmor;
     QLabel textTimeLeft;
     QLabel timeLeft;
+    QLabel textEcho;
+    QLabel echo;
     // dark red to bright red and back, over and over (on game time: it stops while paused)
     QVariantAnimation * timeLeftPulse = new QVariantAnimation(this);
     void setTimeLeftColour(const QColor & colour);

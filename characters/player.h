@@ -28,6 +28,7 @@ private:
     void newMove(int x_, int y_);
 
     virtual void death();
+    void jumped() override;
     // waiting to come back: a filled grey square, so the player sees where it will appear
     void showAsDead(bool dead) override;
 };

@@ -9,6 +9,7 @@ A top-down 2D shooter written in C++17 with Qt Widgets. You fight one AI bot on 
 - **Limited view:** you only see a 30° cone in the direction you aim (fading out over another 10° on each side) and a small circle around you. Buildings cast shadows, so anyone behind a wall stays hidden.
 - **Shot marker:** a red arc around your hero points to where an enemy just fired from (or where its grenade went off), hit or miss, so you can react to shots from the dark. Closer shots give a thicker arc.
 - **Weapons:** pistol, automatic rifle, shotgun and sniper rifle, each with its own magazine and reserve, plus grenades. Through the sniper's scope you stand still and, holding Shift, move your view with the mouse past the screen's edge; it stops where you would be looking behind a building. Hold Q longer to throw further. Grenades fly in an arc, bounce off walls, chests and heroes, and explode after 5 seconds.
+- **Echoes:** press F to call up an echo of yourself where you were 5 seconds ago. It repeats everything you did since, footsteps and (harmless) shots included, and to an enemy it looks just like you. Press F again before it runs out to take its place. One hit shatters it, and it takes 12 seconds to charge again. The bot has one too, so what you see or hear may not be the bot.
 - **Houses:** six buildings you can walk into, with doors you open and close (E) and windows you can see and shoot through but not climb through. They have no roof, so a high grenade can be thrown in over the walls.
 - **Hearing:** footsteps, shots and explosions you can't see show up as ripples roughly where they came from, fainter further away and muffled by walls. Hold Ctrl to sneak: half speed, no footsteps. The bot hears you too and comes to check.
 - **Hit feedback:** the screen's edges flash red when you're hit; a white × marks where your shots land (a big red one for a kill), and the top of the screen says who killed whom.
@@ -31,6 +32,7 @@ A top-down 2D shooter written in C++17 with Qt Widgets. You fight one AI bot on 
 | 1 / 2 / 3 / 4 | Pistol / rifle / shotgun / sniper rifle |
 | Right mouse button | Sniper rifle: look through the scope (again to stop) |
 | Shift (hold, in the scope) | Move the view with the mouse |
+| F | Call up your echo; again to take its place |
 | Ctrl (hold) | Sneak |
 | X (hold) | Leaderboard |
 | F11 | Fullscreen |

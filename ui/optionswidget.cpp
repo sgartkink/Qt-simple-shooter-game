@@ -4,7 +4,7 @@
 OptionsWidget::OptionsWidget(QWidget *parent, Qt::WindowFlags f)
     : QWidget(parent, f)
 {
-    for (QLabel * label : {&lUp, &lDown, &lRight, &lLeft, &lReload, &lGrenade, &lChest, &lGuns, &lScope, &lLeaderboard, &lSneak, &lPause, &lRoundLocked, &lDifficultyLocked})
+    for (QLabel * label : {&lUp, &lDown, &lRight, &lLeft, &lReload, &lGrenade, &lChest, &lGuns, &lScope, &lLeaderboard, &lSneak, &lEcho, &lPause, &lRoundLocked, &lDifficultyLocked})
         label->setWordWrap(true);       // so a long line never makes the window wider than a fixed size
     qvBoxLayout->addWidget(&lUp);
     qvBoxLayout->addWidget(&lDown);
@@ -17,6 +17,7 @@ OptionsWidget::OptionsWidget(QWidget *parent, Qt::WindowFlags f)
     qvBoxLayout->addWidget(&lScope);
     qvBoxLayout->addWidget(&lLeaderboard);
     qvBoxLayout->addWidget(&lSneak);
+    qvBoxLayout->addWidget(&lEcho);
     qvBoxLayout->addWidget(&lPause);
 
     for (int minutes : Settings::ROUND_MINUTES_CHOICES)

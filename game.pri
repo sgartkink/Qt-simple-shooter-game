@@ -41,6 +41,7 @@ SOURCES += \
     $$PWD/world/sounds.cpp \
     $$PWD/world/hitfeedback.cpp \
     $$PWD/characters/hero.cpp \
+    $$PWD/characters/echo.cpp \
     $$PWD/characters/player.cpp \
     $$PWD/characters/bot.cpp \
     $$PWD/characters/herostats.cpp \
@@ -87,6 +88,7 @@ HEADERS += \
     $$PWD/world/sounds.h \
     $$PWD/world/hitfeedback.h \
     $$PWD/characters/hero.h \
+    $$PWD/characters/echo.h \
     $$PWD/characters/player.h \
     $$PWD/characters/bot.h \
     $$PWD/characters/herostats.h \

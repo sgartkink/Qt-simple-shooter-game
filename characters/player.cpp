@@ -75,6 +75,13 @@ void Player::showAsDead(bool dead)
         setBrush(Qt::NoBrush);
 }
 
+void Player::jumped()
+{
+    mapWidget->exitScope();
+    mapWidget->showPlayerPlace();           // the screen first: what is under the cursor depends on it
+    updateLineHeroMouse(savedMousePoint);
+}
+
 void Player::death()
 {
     if (throwingGrenade)

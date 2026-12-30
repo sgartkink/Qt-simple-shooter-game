@@ -13,6 +13,7 @@ Hero::Hero(MapWidget *mapWidget, Qt::GlobalColor color, qreal x, qreal y, qreal 
     changeColor(Qt::white);
 
     connect(&moveTicker, &Ticker::tick, this, &Hero::nextMove);     // virtual: Player's or Bot's
+    connect(&moveTicker, &Ticker::tick, this, &Hero::rememberMoment);
 }
 
 void Hero::attackItem(int damage, Hero *owner)
@@ -43,6 +44,7 @@ void Hero::walked(qreal px)
     if (walkedSinceFootstep >= FOOTSTEP_EVERY)
     {
         walkedSinceFootstep = 0;
+        moment.footstep = true;
         makeSound(Sounds::Footstep, centre());
     }
 }
@@ -104,6 +106,7 @@ void Hero::resetHero()
     alive = false;
     moveTicker.stop();
     stopShooting();
+    forgetMoments();
     resetGuns();
     heroStats.increaseDeath();
     randNewPos();
@@ -245,7 +248,77 @@ void Hero::stopShooting()
     shooting->stop();
 }
 
+void Hero::rememberBullet(QPointF from, QPointF step)
+{
+    moment.bullets.append({from, step});
+}
+
+void Hero::rememberMoment()
+{
+    moment.pos = pos();
+    moment.rotation = rotation();
+    moments.push_back(moment);
+    if (moments.size() > size_t(ECHO_MOVES))
+        moments.pop_front();
+    moment = EchoMoment();
+}
+
+void Hero::forgetMoments()
+{
+    moments.clear();
+    moment = EchoMoment();
+    if (echo)
+    {
+        echo->vanish();
+        emit echoChanged();
+    }
+}
+
+int Hero::echoMsLeft() const
+{
+    return int(qMax<qint64>(0, echoReadyAt - GameClock::now()));
+}
+
+bool Hero::canCallEcho() const
+{
+    return alive && !echo && echoMsLeft() == 0 && moments.size() >= size_t(ECHO_MIN_MOVES);
+}
+
+bool Hero::fitsAt(QPointF pos)
+{
+    // it has stood there before, but a door may have been closed or a chest put there since, or someone stands there
+    for (QPointF corner : {QPointF(1, 1), QPointF(size - 1, 1), QPointF(1, size - 1), QPointF(size - 1, size - 1)})
+        if (isBlockedAt(pos.x() + corner.x(), pos.y() + corner.y()))
+            return false;
+    return true;
+}
+
+bool Hero::useEcho()
+{
+    if (alive && echo)
+    {
+        const QPointF there = echo->pos();
+        if (!fitsAt(there))
+            return false;
+        Echo::showRing(scene, centre());
+        echo->vanish();
+        setPos(there);
+        jumped();
+        emit posChanged();
+        emit echoChanged();
+        return true;
+    }
+    if (!canCallEcho())
+        return false;
+    echo = new Echo(this, mapWidget, heroColor, moments);
+    scene->addItem(echo);
+    echoReadyAt = GameClock::now() + ECHO_COOLDOWN_MS;
+    emit echoChanged();
+    return true;
+}
+
 Hero::~Hero()
 {
+    delete echo.data();
     delete shooting;
 }

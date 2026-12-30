@@ -2,6 +2,7 @@
 #include <QtDebug>
 #include <algorithm>
 #include "characters/player.h"
+#include "characters/echo.h"
 #include "world/chest.h"
 #include "world/mapwidget.h"
 #include "core/global_consts.h"
@@ -19,13 +20,13 @@ Bot::Skill Bot::skillFor(Settings::BotDifficulty difficulty)
     switch (difficulty)
     {
     case Settings::BotDifficulty::Easy:
-        return {600, 4, 600};       // 12 s between grenades
+        return {600, 4, 600, 24000, false};       // 12 s between grenades
     case Settings::BotDifficulty::Normal:
-        return {300, 2, 400};       // 8 s
+        return {300, 2, 400, 16000, true};       // 8 s
     case Settings::BotDifficulty::Hard:
         break;
     }
-    return {0, 0, 300};             // 6 s: no handicap at all
+    return {0, 0, 300, ECHO_COOLDOWN_MS, true};             // 6 s: no handicap at all
 }
 
 void Bot::updateAimError()
@@ -73,6 +74,8 @@ void Bot::nextMove()
     else if (currentlyShooting)
         stopShooting();
 
+    considerEcho();
+
     STATE_HIDE = false;
     STATE_ATTACK = false;
     targetAttack = nullptr;
@@ -87,13 +90,13 @@ void Bot::checkNearestArea()
     QList<QGraphicsItem *> listOfItemsInNearestArea = scene->items(area);
     for (auto it = listOfItemsInNearestArea.begin(); it != listOfItemsInNearestArea.end(); it++)
     {
-        if (Player * p = dynamic_cast<Player*>(*it))
+        // the player or its echo, whichever is nearer: they look the same
+        Echo * echo = dynamic_cast<Echo *>(*it);
+        if (dynamic_cast<Player *>(*it) || (echo && dynamic_cast<Player *>(echo->getOwner())))
         {
-            if (canSee(p))
-            {
-                targetAttack = p;
-                dependingOnReloadingSetState();
-            }
+            ItemsOnScene * seen = dynamic_cast<ItemsOnScene *>(*it);
+            if (canSee(seen) && (!targetAttack || QLineF(pos(), seen->pos()).length() < QLineF(pos(), targetAttack->pos()).length()))
+                targetAttack = seen;
         }
         if (Chest * c = dynamic_cast<Chest*>(*it))
         {
@@ -114,6 +117,8 @@ void Bot::checkNearestArea()
                 noticeGrenade(g);
         }
     }
+    if (targetAttack)
+        dependingOnReloadingSetState();
 }
 
 bool Bot::canSee(QGraphicsItem *item)
@@ -620,7 +625,7 @@ void Bot::checkProgress()
 
 void Bot::chooseWeapon()
 {
-    const qreal distance = QLineF(centre(), targetAttack->centre()).length();
+    const qreal distance = QLineF(centre(), targetAttack->sceneBoundingRect().center()).length();
     if (currentGunENUM != SNIPER && distance > SNIPE_FROM && sniperHasAmmo())
         setCurrentGun(SNIPER);
     else if (currentGunENUM == SNIPER && (distance < SNIPE_UNTIL || !sniperHasAmmo()))
@@ -646,7 +651,7 @@ void Bot::updateScope()
         }
 
     if (STATE_ATTACK && targetAttack && currentGunENUM == SNIPER)
-        setScope(true, lookOffsetTowards(targetAttack->centre()));
+        setScope(true, lookOffsetTowards(targetAttack->sceneBoundingRect().center()));
     else if (lookAroundTicks > 0 && sniperHasAmmo())
     {
         if (currentGunENUM != SNIPER)
@@ -677,6 +682,40 @@ void Bot::attack()
 
     if (!currentGun->isReloading() && !currentlyShooting)
         startShooting();
+}
+
+void Bot::considerEcho()
+{
+    const int health = hp + armor;
+    const bool hurt = health < healthBefore;
+    healthBefore = health;
+
+    if (getEcho())
+    {
+        if (skill.swapsWithEcho && hurt && health <= ECHO_ESCAPE_HEALTH
+                && QLineF(centre(), getEcho()->centre()).length() >= ECHO_MIN_DISTANCE)
+            useEcho();
+        return;
+    }
+    const bool reloadingInAFight = STATE_HIDE && targetAttack;
+    if ((!hurt && !reloadingInAFight) || !canCallEcho() || GameClock::now() < nextEchoAt
+            || QLineF(pos(), moments.front().pos).length() < ECHO_MIN_DISTANCE)
+        return;
+    if (useEcho())
+        nextEchoAt = GameClock::now() + skill.echoEveryMs;
+}
+
+void Bot::jumped()
+{
+    // its plans were made for the other place. If it was fighting, it now comes back at the enemy from here
+    setScope(false);
+    path.clear();
+    pathFromAlgorithm = false;
+    goingOpenChest = false;
+    headingToLastSeen = false;
+    lookAroundTicks = 0;
+    if (!chasing)
+        randomNewDestinationPoint();
 }
 
 void Bot::death()
